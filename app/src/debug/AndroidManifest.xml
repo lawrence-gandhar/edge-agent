@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug builds only: test-notification helpers (never present in release builds). -->
+    <application>
+        <receiver
+            android:name=".debug.ReplyRecorderReceiver"
+            android:exported="false" />
+        <receiver
+            android:name=".debug.PostTestNotificationReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.personal.edgeagent.debug.POST_TEST_NOTIFICATION" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".debug.SpeakReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.personal.edgeagent.debug.SPEAK" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

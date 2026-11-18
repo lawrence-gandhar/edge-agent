@@ -1,0 +1,29 @@
+# Thresholds from docs/CODING_STANDARDS.md section 8 (detekt 2.x "allowed*" = maximum permitted value).
+complexity:
+  CognitiveComplexMethod:
+    active: true
+    allowedComplexity: 10
+  LongMethod:
+    active: true
+    allowedLines: 30
+  NestedBlockDepth:
+    active: true
+    allowedDepth: 3
+  ComplexCondition:
+    active: true
+    allowedConditions: 3
+  LargeClass:
+    active: true
+    allowedLines: 300
+
+style:
+  ForbiddenImport:
+    active: true
+    forbiddenImports:
+      - value: 'kotlinx.coroutines.GlobalScope'
+        reason: 'Use structured concurrency (docs/CODING_STANDARDS.md section 4).'
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated: ['Composable']   # Compose convention: PascalCase composables

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Normal permission needed by AlarmClock.ACTION_SET_ALARM. No SEND_SMS: messages are only ever drafted. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+</manifest>

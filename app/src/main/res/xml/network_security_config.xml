@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ADR-050. A self-hosted Ollama or Speaches server is usually plain HTTP on a home or office network, and an IP
+     range cannot be listed here, so cleartext is permitted. The app only ever contacts the address the person typed
+     after agreeing (Server mode is off by default), and Settings warns before saving plain http:// to a public host.
+     Certificates for https:// are checked as usual (system trust store, no user-added CAs). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

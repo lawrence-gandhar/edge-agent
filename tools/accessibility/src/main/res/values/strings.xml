@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="accessibility_service_label">Edge Agent automation</string>
+    <string name="accessibility_service_description">Lets Edge Agent read the current screen and tap or type in other apps when you ask it to. Everything stays on this device. Sensitive actions such as sending or deleting need your approval, and payments are never automated.</string>
+</resources>

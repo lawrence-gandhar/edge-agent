@@ -1,0 +1,32 @@
+# Gradle / Kotlin
+.gradle/
+.kotlin/
+build/
+**/build/
+
+# Local config and secrets
+local.properties
+*.jks
+*.keystore
+*.idsig
+
+# Built artifacts
+dist/
+*.apk
+*.aab
+
+# Models (large, pushed to the device with scripts/push-*.ps1)
+*.litertlm
+*.onnx
+*.tflite
+*.gguf
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings
+.claude/settings.local.json
