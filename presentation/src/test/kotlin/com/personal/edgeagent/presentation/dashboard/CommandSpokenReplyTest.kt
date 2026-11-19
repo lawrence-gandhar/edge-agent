@@ -77,7 +77,8 @@ class CommandSpokenReplyTest {
     }
 
     @Test
-    fun byDefaultASpokenRequestWaitsInTheBoxAndIsNotRun() = runTest {
+    fun withTheSettingOffASpokenRequestWaitsInTheBoxAndIsNotRun() = runTest {
+        settings = FakeSettingsRepository(AppSettings(runSpokenRequests = false))
         viewModel.state.value
         voice.say("delete everything")
         assertTrue(supervisor.requests.isEmpty())

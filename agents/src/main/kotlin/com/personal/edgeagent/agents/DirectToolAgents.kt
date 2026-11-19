@@ -48,6 +48,7 @@ class DeviceManagementAgent(kit: SpecialistKit) : DirectToolAgent(
         "status" to "device.status",
         "flashlight" to "flashlight.toggle",
         "volume" to "volume.set",
+        "brightness" to "brightness.set",
         "settings" to "settings.open",
     ),
     defaultAction = "status",
@@ -56,6 +57,13 @@ class DeviceManagementAgent(kit: SpecialistKit) : DirectToolAgent(
 class AppIntegrationAgent(kit: SpecialistKit) : DirectToolAgent(
     kit,
     AgentDescriptors.apps,
-    actions = mapOf("open" to "app.open", "sms" to "sms.draft", "alarm" to "alarm.set", "web" to "web.search"),
+    actions = mapOf(
+        "open" to "app.open",
+        "sms" to "sms.draft",
+        "alarm" to "alarm.set",
+        "camera" to "camera.open",
+        "web" to "web.search",
+        "youtube" to "youtube.search",
+    ),
     defaultAction = "open",
 )

@@ -9,6 +9,7 @@ import com.personal.edgeagent.core.common.isSuccess
 import com.personal.edgeagent.core.common.suspendRunCatching
 import com.personal.edgeagent.domain.SettingsOpener
 import com.personal.edgeagent.domain.SettingsTarget
+import com.personal.edgeagent.domain.tools.BrightnessControl
 import com.personal.edgeagent.domain.tools.DeviceStatusSource
 import com.personal.edgeagent.domain.tools.SystemControl
 import com.personal.edgeagent.domain.tools.TorchControl
@@ -38,6 +39,7 @@ class SystemControlTools(
     private val volume: VolumeControl,
     private val torch: TorchControl,
     private val settings: SettingsOpener,
+    private val brightness: BrightnessControl,
 ) : SystemControl {
     override suspend fun deviceStatus(): AppResult<String> =
         suspendRunCatching { DeviceStatusJson.format(status.read()) }
@@ -50,6 +52,9 @@ class SystemControlTools(
         }
 
     override suspend fun setTorch(enable: Boolean): AppResult<Unit> = torch.set(enable)
+
+    override suspend fun setBrightness(levelPercent: Int): AppResult<Unit> =
+        checkPercent(levelPercent).andThen { brightness.set(levelPercent) }
 
     override suspend fun openSettings(panelType: String): AppResult<Unit> =
         parsePanel(panelType).andThen { settings.open(it) }

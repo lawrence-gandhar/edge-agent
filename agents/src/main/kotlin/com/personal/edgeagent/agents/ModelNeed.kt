@@ -14,6 +14,7 @@ object ModelNeed {
         if (descriptor == null || !descriptor.usesInference) return false
         return when (descriptor.id) {
             AgentIds.NOTIFICATIONS -> notificationStepNeedsModel(node)
+            AgentIds.AUTOMATION -> node.params.textOrNull("click") == null
             else -> true
         }
     }

@@ -14,12 +14,15 @@ object ToolSummaries {
     fun of(tool: String, arguments: JsonObject, data: JsonElement): String = when (tool) {
         "device.status" -> statusLine(data)
         "flashlight.toggle" -> "Flashlight turned ${if (arguments.text("enabled", "true") == "true") "on" else "off"}"
-        "volume.set" -> "Volume for ${arguments.text("stream", "media")} set to ${arguments.text("percent", "?")}%"
+        "volume.set" -> "Volume for ${arguments.text("stream", "music")} set to ${arguments.text("percent", "?")}%"
+        "brightness.set" -> "Brightness set to ${arguments.text("percent", "?")}%"
+        "camera.open" -> "Camera opened: tap the shutter to take the picture"
         "settings.open" -> "Opened the ${arguments.text("panel", "settings")} settings page"
         "app.open" -> "Opened ${arguments.text("name", "the app")}"
         "alarm.set" -> "Alarm set for ${arguments.text("hour", "?")}:${clockMinutes(arguments)}"
         "sms.draft" -> "Prepared a text message draft for ${arguments.text("phoneNumber", "the contact")}"
         "web.search" -> "Started a search for \"${arguments.text("query", "")}\""
+        "youtube.search" -> "Opened YouTube Music on \"${arguments.text("query", "")}\""
         else -> "Ran $tool"
     }
 

@@ -64,12 +64,14 @@ class PlanBuilder(private val ids: IdGenerator, private val failures: FailurePol
         params: JsonObject,
         dependsOn: Set<String> = emptySet(),
         waitsForPerson: Boolean = false,
+        runsAfter: Set<String> = emptySet(),
     ): PlanNode {
         val policy = failures.forAgent(descriptor, waitsForPerson)
         return PlanNode(
             nodeId = nodeId,
             agentId = descriptor.id,
             dependsOn = dependsOn,
+            runsAfter = runsAfter,
             retry = policy.retry,
             timeoutMillis = policy.timeoutMillis,
             requiredCapabilities = descriptor.requiredCapabilities,

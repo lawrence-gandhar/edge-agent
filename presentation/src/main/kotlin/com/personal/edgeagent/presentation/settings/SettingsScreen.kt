@@ -39,6 +39,7 @@ fun SettingsRoute(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMod
         onWakeOff = viewModel::turnWakeWordOff,
         onWakeHours = viewModel::setWakeHours,
         remoteCard = { RemoteInferenceCardRoute() },
+        updateCard = { UpdateCardRoute() },
     )
 }
 
@@ -56,6 +57,7 @@ fun SettingsScreen(
     onWakeOff: () -> Unit = {},
     onWakeHours: (Int, Int) -> Unit = { _, _ -> },
     remoteCard: @Composable () -> Unit = {},
+    updateCard: @Composable () -> Unit = {},
 ) {
     ScreenScaffold(title = "Settings", onBack = onBack) { padding ->
         LazyColumn(
@@ -63,6 +65,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { remoteCard() }
+            item { updateCard() }
             item { NetworkPolicyCard(settings.networkPolicy, onNetworkPolicy) }
             item { LimitsCard(settings) }
             item { VoiceSettingsCard(settings, onSpeakReplies, onRunSpoken, onSpeed) }

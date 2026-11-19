@@ -82,5 +82,6 @@ object ForegroundModule {
         memory: MemoryManager,
         workflows: WorkflowManager,
         budgets: ResourceBudgets,
-    ): WorkerDependencies = WorkerDependencies(recovery, active, memory, workflows, budgets)
+        updates: com.personal.edgeagent.appupdate.UpdateAnnouncer,
+    ): WorkerDependencies = WorkerDependencies(recovery, active, memory, workflows, budgets, updates)
 }

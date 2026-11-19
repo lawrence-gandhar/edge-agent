@@ -24,11 +24,12 @@ object AgentDescriptors {
     val device = AgentDescriptor(
         id = AgentIds.DEVICE,
         displayName = "Device Management",
-        purpose = "Reads phone status (battery, network, volume), toggles the flashlight, sets volume, opens a " +
-            "settings page. Params: action=status|flashlight|volume|settings; flashlight: enabled=true|false; " +
-            "volume: stream=media|ring|alarm|notification, percent=0-100; settings: panel.",
+        purpose = "Reads phone status (battery, network, volume), toggles the flashlight, sets volume, sets screen " +
+            "brightness, opens a settings page. Params: action=status|flashlight|volume|brightness|settings; " +
+            "flashlight: enabled=true|false; volume: stream=music|ring|alarm|notification, percent=0-100; " +
+            "brightness: percent=0-100; settings: panel.",
         requiredCapabilities = emptySet(),
-        allowedTools = setOf("device.status", "volume.set", "flashlight.toggle", "settings.open"),
+        allowedTools = setOf("device.status", "volume.set", "brightness.set", "flashlight.toggle", "settings.open"),
         usesInference = false,
         defaultPrompt = "Deterministic agent: no prompt is used.",
     )
@@ -48,11 +49,14 @@ object AgentDescriptors {
     val apps = AgentDescriptor(
         id = AgentIds.APPS,
         displayName = "App Integration",
-        purpose = "Opens an app, drafts an SMS, sets an alarm, starts a web search in the browser. " +
-            "Params: action=open|sms|alarm|web; open: name; sms: phoneNumber, message; alarm: hour, minute, " +
-            "label; web: query.",
+        purpose = "Opens an app, opens the camera to take a picture, drafts an SMS, sets an alarm, starts a web " +
+            "search in the browser, opens YouTube on a song search. Params: " +
+            "action=open|camera|sms|alarm|web|youtube; open: name; camera: none; " +
+            "sms: phoneNumber (a number or a contact name), " +
+            "message (write the message text yourself from the request); " +
+            "alarm: hour, minute, label; web: query; youtube: query.",
         requiredCapabilities = emptySet(),
-        allowedTools = setOf("app.open", "sms.draft", "alarm.set", "web.search"),
+        allowedTools = setOf("app.open", "camera.open", "sms.draft", "alarm.set", "web.search", "youtube.search"),
         usesInference = false,
         defaultPrompt = "Deterministic agent: arguments come from the plan, no prompt is used.",
     )
@@ -60,7 +64,9 @@ object AgentDescriptors {
     val automation = AgentDescriptor(
         id = AgentIds.AUTOMATION,
         displayName = "Android Automation",
-        purpose = "Reads the screen of the app in front and taps or types to reach a goal. Params: goal (text).",
+        purpose = "Reads the screen of the app in front and taps or types to reach a goal. Params: goal (text), or " +
+            "click (the label of a control to tap, for example Send), with first=true to tap the first match, " +
+            "after the step that opened the app.",
         requiredCapabilities = setOf(Capability.ACCESSIBILITY),
         allowedTools = setOf("screen.read", "ui.click", "ui.input", "ui.global_action"),
         usesInference = true,

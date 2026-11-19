@@ -1,11 +1,26 @@
+import java.util.Properties
+
 plugins {
     id("edgeagent.android.application")
     id("edgeagent.android.compose")
     id("edgeagent.hilt")
 }
 
+// The version the person sees ("1.0.7"): major.minor by hand, release raised by scripts/publish-update.ps1.
+val releaseVersion: String = providers.fileContents(rootProject.layout.projectDirectory.file("version.properties"))
+    .asText.map { text ->
+        val values = Properties().apply { load(text.reader()) }
+        listOf("major", "minor", "release").joinToString(".") { values.getProperty(it).trim() }
+    }.get()
+
 android {
     namespace = "com.personal.edgeagent"
+
+    // The voice model zips in assets/ are already compressed; storing them as they are keeps the APK the same size
+    // and lets the first-start copy stream them without unpacking twice.
+    androidResources {
+        noCompress += "zip"
+    }
 
     // ADK and Koog bring many libraries that each ship the same bookkeeping files; none of them is read at runtime.
     packaging {
@@ -19,8 +34,10 @@ android {
 
     defaultConfig {
         applicationId = "com.personal.edgeagent"
-        versionCode = 1
-        versionName = "0.1.0-phase1"
+        // Always rises, so a new APK installs over the old one as an update and keeps every setting and all data.
+        // ponytail: minutes since 1970 (fits Int until the year 6000); pass -PversionCode=N to pin one.
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: (System.currentTimeMillis() / 60_000).toInt()
+        versionName = releaseVersion
     }
 
     buildTypes {
@@ -46,6 +63,7 @@ dependencies {
     implementation(project(":ai:framework-adk"))
     implementation(project(":ai:framework-koog"))
     implementation(project(":remote:ollama"))
+    implementation(project(":update"))
     implementation(project(":voice:runtime"))
     implementation(project(":voice:provider-sherpa"))
     implementation(project(":core:database"))

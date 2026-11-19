@@ -5,6 +5,7 @@ import com.personal.edgeagent.core.testing.FakeAudioSource
 import com.personal.edgeagent.core.testing.FakeResourceBudgets
 import com.personal.edgeagent.core.testing.FakeSpeechToText
 import com.personal.edgeagent.domain.resource.ResourceBudget
+import com.personal.edgeagent.domain.voice.PcmFormat
 import com.personal.edgeagent.domain.voice.SpeechEvent
 import com.personal.edgeagent.domain.voice.SpeechToText
 import com.personal.edgeagent.domain.voice.VoiceError
@@ -13,6 +14,9 @@ import com.personal.edgeagent.domain.voice.VoiceState
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -96,6 +100,23 @@ class DictationSessionTest {
         assertEquals(VoiceState.Error(VoiceError.NO_SPEECH), session.state.value)
         assertTrue("the recogniser was stopped", cancelled)
         assertEquals("the gate is free again", 0, gate.holders)
+    }
+
+    @Test
+    fun aSlowModelLoadIsNotCountedAsSilence() = runTest {
+        val speech = object : SpeechToText {
+            override suspend fun prepare() = delay(20_000)
+            override fun transcribe(audio: Flow<ShortArray>, format: PcmFormat) =
+                flowOf<SpeechEvent>(SpeechEvent.Final("open settings"))
+        }
+        val session = session(speech)
+        runCurrent()
+        session.start()
+        advanceTimeBy(19_000)
+        assertTrue("still getting ready, not an error", session.state.value !is VoiceState.Error)
+        advanceTimeBy(1_500)
+        runCurrent()
+        assertEquals(listOf("open settings"), heard)
     }
 
     @Test

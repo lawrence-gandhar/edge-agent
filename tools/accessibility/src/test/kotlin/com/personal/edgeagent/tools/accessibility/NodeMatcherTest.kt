@@ -45,6 +45,15 @@ class NodeMatcherTest {
     }
 
     @Test
+    fun aReadableLabelBeatsAnIdThatOnlyContainsTheWord() {
+        val nodes = listOf(
+            aNode(0, id = "app:id/mini_player_metadata"),
+            aNode(1, desc = "Play KOI FARIYAAD"),
+        )
+        assertEquals(1, unique(NodeMatcher().match(nodes, "Play")).index)
+    }
+
+    @Test
     fun twoExactMatchesAreAmbiguousAndRejected() {
         val nodes = listOf(aNode(0, text = "OK"), aNode(1, text = "ok"))
         val result = matcher.match(nodes, "OK")

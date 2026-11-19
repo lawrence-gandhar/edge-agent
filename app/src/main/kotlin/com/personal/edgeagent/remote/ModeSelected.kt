@@ -26,6 +26,8 @@ class ModeSpeechToText(
 ) : SpeechToText {
     override fun transcribe(audio: Flow<ShortArray>, format: PcmFormat): Flow<SpeechEvent> =
         (if (mode() == InferenceMode.REMOTE) remote else local).transcribe(audio, format)
+
+    override suspend fun prepare() = (if (mode() == InferenceMode.REMOTE) remote else local).prepare()
 }
 
 class ModeSpeechSynthesizer(

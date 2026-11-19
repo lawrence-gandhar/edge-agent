@@ -7,12 +7,15 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.personal.edgeagent.domain.AppSettings
 import com.personal.edgeagent.domain.NetworkPolicy
 import com.personal.edgeagent.domain.inference.InferenceMode
 import com.personal.edgeagent.domain.inference.RemoteInferenceSettings
 import com.personal.edgeagent.domain.SettingsRepository
+import com.personal.edgeagent.domain.update.UpdateSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -21,6 +24,7 @@ import java.io.File
 import java.io.IOException
 
 private val NETWORK_POLICY = stringPreferencesKey("network_policy")
+private val STANDING_APPROVALS = stringSetPreferencesKey("standing_approvals")
 private val MAX_AGENTS = intPreferencesKey("max_concurrent_agents")
 private val MAX_INFERENCE = intPreferencesKey("max_concurrent_inference")
 private val RETENTION_DAYS = intPreferencesKey("execution_retention_days")
@@ -46,6 +50,7 @@ class DataStoreSettingsRepository(private val dataStore: DataStore<Preferences>)
             val updated = transform(preferences.toSettings())
             preferences.write(updated)
             preferences.writeRemote(updated)
+            preferences.writeUpdate(updated.update)
         }
     }
 }
@@ -66,8 +71,9 @@ private val REMOTE_TTS_MODEL = stringPreferencesKey("remote_tts_model")
 private val REMOTE_TTS_VOICE = stringPreferencesKey("remote_tts_voice")
 private val REMOTE_TOKEN = stringPreferencesKey("remote_token")
 private val REMOTE_CONSENT = stringPreferencesKey("remote_consented_to")
+private val REMOTE_RECENT = stringPreferencesKey("remote_recent_addresses")
 
-private fun Preferences.toSettings(): AppSettings = withRemote(withVoice(generalSettings()))
+private fun Preferences.toSettings(): AppSettings = withUpdate(withRemote(withVoice(generalSettings())))
 
 private fun Preferences.withRemote(base: AppSettings): AppSettings {
     val defaults = RemoteInferenceSettings()
@@ -82,6 +88,7 @@ private fun Preferences.withRemote(base: AppSettings): AppSettings {
             ttsVoice = this[REMOTE_TTS_VOICE] ?: defaults.ttsVoice,
             token = this[REMOTE_TOKEN] ?: defaults.token,
             consentedTo = this[REMOTE_CONSENT] ?: defaults.consentedTo,
+            recentAddresses = this[REMOTE_RECENT]?.lines()?.filter { it.isNotBlank() } ?: defaults.recentAddresses,
         ),
     )
 }
@@ -96,6 +103,7 @@ private fun androidx.datastore.preferences.core.MutablePreferences.writeRemote(s
     this[REMOTE_TTS_VOICE] = settings.remote.ttsVoice
     this[REMOTE_TOKEN] = settings.remote.token
     this[REMOTE_CONSENT] = settings.remote.consentedTo
+    this[REMOTE_RECENT] = settings.remote.recentAddresses.joinToString("\n")
 }
 
 private fun Preferences.generalSettings(): AppSettings {
@@ -108,6 +116,7 @@ private fun Preferences.generalSettings(): AppSettings {
         conversationRetentionDays = this[CONVERSATION_DAYS] ?: defaults.conversationRetentionDays,
         longTermRetentionDays = this[LONG_TERM_DAYS] ?: defaults.longTermRetentionDays,
         recoverOnBoot = this[RECOVER_ON_BOOT] ?: defaults.recoverOnBoot,
+        standingApprovals = this[STANDING_APPROVALS] ?: defaults.standingApprovals,
     )
 }
 
@@ -133,6 +142,7 @@ private fun androidx.datastore.preferences.core.MutablePreferences.write(setting
     this[CONVERSATION_DAYS] = settings.conversationRetentionDays
     this[LONG_TERM_DAYS] = settings.longTermRetentionDays
     this[RECOVER_ON_BOOT] = settings.recoverOnBoot
+    this[STANDING_APPROVALS] = settings.standingApprovals
     this[SPEAK_REPLIES] = settings.speakReplies
     this[RUN_SPOKEN] = settings.runSpokenRequests
     this[SPEECH_SPEED] = settings.speechSpeedPercent
@@ -140,4 +150,34 @@ private fun androidx.datastore.preferences.core.MutablePreferences.write(setting
     this[WAKE_CONSENTED] = settings.wakeWordConsented
     this[WAKE_FROM] = settings.wakeWordFromHour
     this[WAKE_TO] = settings.wakeWordToHour
+}
+
+private val UPDATE_URL = stringPreferencesKey("update_url")
+private val UPDATE_CONSENT = stringPreferencesKey("update_consented_to")
+private val UPDATE_DAILY = booleanPreferencesKey("update_check_daily")
+private val UPDATE_SKIPPED = longPreferencesKey("update_skipped_version_code")
+private val UPDATE_NOTIFIED = longPreferencesKey("update_notified_version_code")
+private val UPDATE_RECENT = stringPreferencesKey("update_recent_addresses")
+
+private fun Preferences.withUpdate(base: AppSettings): AppSettings {
+    val defaults = UpdateSettings()
+    return base.copy(
+        update = UpdateSettings(
+            url = this[UPDATE_URL] ?: defaults.url,
+            consentedTo = this[UPDATE_CONSENT] ?: defaults.consentedTo,
+            checkDaily = this[UPDATE_DAILY] ?: defaults.checkDaily,
+            skippedVersionCode = this[UPDATE_SKIPPED] ?: defaults.skippedVersionCode,
+            notifiedVersionCode = this[UPDATE_NOTIFIED] ?: defaults.notifiedVersionCode,
+            recentAddresses = this[UPDATE_RECENT]?.lines()?.filter { it.isNotBlank() } ?: defaults.recentAddresses,
+        ),
+    )
+}
+
+private fun androidx.datastore.preferences.core.MutablePreferences.writeUpdate(update: UpdateSettings) {
+    this[UPDATE_URL] = update.url
+    this[UPDATE_CONSENT] = update.consentedTo
+    this[UPDATE_DAILY] = update.checkDaily
+    this[UPDATE_SKIPPED] = update.skippedVersionCode
+    this[UPDATE_NOTIFIED] = update.notifiedVersionCode
+    this[UPDATE_RECENT] = update.recentAddresses.joinToString("\n")
 }

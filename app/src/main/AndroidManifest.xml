@@ -9,9 +9,19 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Phase 18 (ADR-051): install a newer version of this app that the person chose to download from their own server.
+         Android still asks the person to allow it once and to confirm each install. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Phase 19 (ADR-052): lets "set the brightness to 70%" change the screen brightness. A special permission: the
+         person allows it once on a system page, and without it the app cannot change brightness. -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" tools:ignore="ProtectedPermissions" />
+
     <!-- Phase 13: speak a request (push to talk). Sound is turned into text on the phone and is never stored or sent
          (ADR-045). The microphone is not required: the app works fully by typing. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Lets the message agent turn a contact name into a number (Phase 20). A runtime permission the person grants. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <!-- Phase 9: the foreground service that keeps agent work alive (type special use, Android 14 and later) and the

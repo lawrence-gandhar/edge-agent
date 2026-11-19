@@ -36,7 +36,7 @@ const val OPEN_SETTINGS_LABEL = "Open settings"
 fun PermissionsRoute(onBack: () -> Unit, viewModel: PermissionsViewModel = hiltViewModel()) {
     val rows = viewModel.rows.collectAsStateWithLifecycle().value
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
-    // Only POST_NOTIFICATIONS and RECORD_AUDIO have an in-app dialog; the result is re-read through refresh().
+    // Only POST_NOTIFICATIONS, RECORD_AUDIO and READ_CONTACTS have an in-app dialog; refresh() re-reads the result.
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         viewModel.refresh()
     }
@@ -87,5 +87,6 @@ private fun PermissionCard(row: PermissionRowUi, onGrant: () -> Unit, onOpenSett
 @SuppressLint("InlinedApi")
 private fun AppPermission.manifestName(): String = when (this) {
     AppPermission.RECORD_AUDIO -> Manifest.permission.RECORD_AUDIO
+    AppPermission.READ_CONTACTS -> Manifest.permission.READ_CONTACTS
     else -> Manifest.permission.POST_NOTIFICATIONS
 }

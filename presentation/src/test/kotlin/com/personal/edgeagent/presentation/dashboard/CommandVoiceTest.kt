@@ -7,6 +7,7 @@ import com.personal.edgeagent.core.testing.FakeSupervisor
 import com.personal.edgeagent.core.testing.FakeVoiceSessionController
 import com.personal.edgeagent.core.testing.MainDispatcherRule
 import com.personal.edgeagent.domain.AppPermission
+import com.personal.edgeagent.domain.AppSettings
 import com.personal.edgeagent.domain.PermissionStatus
 import com.personal.edgeagent.domain.voice.VoiceError
 import com.personal.edgeagent.domain.voice.VoiceState
@@ -26,7 +27,7 @@ class CommandVoiceTest {
     private val voice = FakeVoiceSessionController()
     private val permissions = FakePermissionManager()
     private val supervisor = FakeSupervisor()
-    private val settings = FakeSettingsRepository()
+    private val settings = FakeSettingsRepository(AppSettings(runSpokenRequests = false))
     private val viewModel by lazy { CommandViewModel(supervisor, voice, permissions, settings, FakeVoiceLaunch()) }
 
     private fun grantMicrophone() =

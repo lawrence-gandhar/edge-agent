@@ -55,12 +55,93 @@ class RuleBasedPlannerTest {
     }
 
     @Test
+    fun cameraAndBrightnessRequestsBecomeOneStepEach() = runTest {
+        listOf("take a picture", "Take a photo please", "open the camera", "open camera", "capture a selfie").forEach {
+            val node = rule(it).planned().plan.nodes.single()
+            assertEquals("$it -> camera", "apps", node.agentId)
+            assertEquals("$it -> camera", "camera", node.params.textOrNull("action"))
+        }
+        val brightness = rule("set the brightness to 70%").planned().plan.nodes.single()
+        assertEquals("device", brightness.agentId)
+        assertEquals("brightness", brightness.params.textOrNull("action"))
+        assertEquals("70", brightness.params.textOrNull("percent"))
+        val volume = rule("set the volume to 50%").planned().plan.nodes.single()
+        assertEquals("music", volume.params.textOrNull("stream"))
+        assertEquals("50", volume.params.textOrNull("percent"))
+    }
+
+    @Test
+    fun aSongOnYoutubeIsOpenedThenTheFirstResultIsTapped() = runTest {
+        val (open, play) = rule("Play Shape of You on YouTube").planned().plan.nodes
+        assertEquals("youtube", open.params.textOrNull("action"))
+        assertEquals("Shape of You", open.params.textOrNull("query"))
+        assertEquals("automation", play.agentId)
+        assertEquals(setOf("youtube"), play.dependsOn)
+        assertEquals("Play", play.params.textOrNull("click"))
+        assertEquals("Play video", play.params.textOrNull("avoid"))
+        assertEquals("true", play.params.textOrNull("wholeWord"))
+    }
+
+    @Test
+    fun aMessageWithANumberAndTextIsDraftedThenSentAfterApproval() = runTest {
+        val (draft, send) = rule("send a message to 98765 43210 saying I will be late").planned().plan.nodes
+        assertEquals("sms", draft.params.textOrNull("action"))
+        assertEquals("98765 43210", draft.params.textOrNull("phoneNumber"))
+        assertEquals("I will be late", draft.params.textOrNull("message"))
+        assertEquals("Send", send.params.textOrNull("click"))
+        assertEquals(setOf("message"), send.dependsOn)
+        // The draft waits in the Approval Centre, so it needs the person's time, not the 30 s tool timeout.
+        assertEquals(FailurePolicy.PERSON_WAIT_MILLIS, draft.timeoutMillis)
+    }
+
+    @Test
+    fun aMessageToSeveralNamesIsOneChainPerPersonRunOneAfterAnother() = runTest {
+        val nodes = rule("send a message to Ankur, Saurabh and Harish :: Say \"Hi, party kab karne ka plan hai\"")
+            .planned().plan.nodes
+        assertEquals(listOf("message", "send", "message2", "send2", "message3", "send3"), nodes.map { it.nodeId })
+        val drafts = nodes.filter { it.nodeId.startsWith("message") }
+        assertEquals(listOf("Ankur", "Saurabh", "Harish"), drafts.map { it.params.textOrNull("phoneNumber") })
+        assertTrue(drafts.all { it.params.textOrNull("message") == "Hi, party kab karne ka plan hai" })
+        // One Messages screen: each chain waits for the one before it, never alongside it.
+        assertEquals(setOf("send"), nodes.first { it.nodeId == "message2" }.runsAfter)
+        assertEquals(setOf("send2"), nodes.first { it.nodeId == "message3" }.runsAfter)
+        // ...but only in turn: an earlier person who could not be messaged does not cancel the later ones.
+        assertTrue(drafts.all { it.dependsOn.isEmpty() })
+    }
+
+    @Test
+    fun aMessageWordedWithSayNeedsNoQuotesOrColon() = runTest {
+        val (draft, send) = rule("send text to Ankur say what's today plan for the party").planned().plan.nodes
+        assertEquals("Ankur", draft.params.textOrNull("phoneNumber"))
+        assertEquals("what's today plan for the party", draft.params.textOrNull("message"))
+        assertEquals("Send", send.params.textOrNull("click"))
+    }
+
+    @Test
+    fun aMessageThatAsksSomethingIsSentAsTheQuestion() = runTest {
+        val (draft, send) = rule("send text to Ankur and ask can we go to spa today").planned().plan.nodes
+        assertEquals("Ankur", draft.params.textOrNull("phoneNumber"))
+        assertEquals("can we go to spa today", draft.params.textOrNull("message"))
+        assertEquals("Send", send.params.textOrNull("click"))
+    }
+
+    @Test
+    fun aMessageToAContactNameKeepsTheNameForTheLookup() = runTest {
+        val (draft, send) = rule("send a message to harish saying good bye").planned().plan.nodes
+        assertEquals("sms", draft.params.textOrNull("action"))
+        assertEquals("harish", draft.params.textOrNull("phoneNumber"))
+        assertEquals("good bye", draft.params.textOrNull("message"))
+        assertEquals("Send", send.params.textOrNull("click"))
+    }
+
+    @Test
     fun theFlashlightVolumeAlarmOpenAndSearchTemplatesFillInTheirArguments() = runTest {
         val flash = rule("turn off the flashlight").planned().plan.nodes.single()
         assertEquals("false", flash.params.textOrNull("enabled"))
         assertEquals("true", rule("flashlight on please").planned().plan.nodes.single().params.textOrNull("enabled"))
         val volume = rule("set the media volume to 40").planned().plan.nodes.single()
         assertEquals("40", volume.params.textOrNull("percent"))
+        assertEquals("the tool only accepts music, not media", "music", volume.params.textOrNull("stream"))
         val alarm = rule("set an alarm for 7:30").planned().plan.nodes.single()
         assertEquals("7", alarm.params.textOrNull("hour"))
         assertEquals("30", alarm.params.textOrNull("minute"))
@@ -143,6 +224,35 @@ class LlmPlannerTest {
     }
 
     @Test
+    fun aFencedPlanMissingItsLastBraceIsRepaired() = runTest {
+        val fx = fixture()
+        runCurrent()
+        // Word for word what the server answered on the phone for "what is the memory usage".
+        fx.model.say(
+            "```json\n" +
+                """{"nodes":[{"id":"n1","agent":"device","dependsOn":[],"params":{"action":"status"}}]""" +
+                "\n```",
+        )
+        val outcome = planner(fx).plan("what is the memory usage", fx.settings.all()).planned()
+        assertEquals(listOf("device"), outcome.plan.nodes.map { it.agentId })
+    }
+
+    @Test
+    fun aFencedPlanWithAPanelParamIsRead() = runTest {
+        val fx = fixture()
+        runCurrent()
+        // Word for word what the local model answered on the phone for "what is the phone memory status".
+        fx.model.say(
+            "```json\n" +
+                """{"nodes":[{"id":"n1","agent":"device","dependsOn":[],""" +
+                """"params":{"action":"status","panel":"memory"}}]}""" +
+                "\n```",
+        )
+        val outcome = planner(fx).plan("what is the phone memory status", fx.settings.all()).planned()
+        assertEquals(listOf("device"), outcome.plan.nodes.map { it.agentId })
+    }
+
+    @Test
     fun theRepairClosesOnlyWhatIsOpenAndLeavesGoodJsonAlone() {
         val good = """{"a":[1,2,{"b":"x]}"}],"c":true}"""
         assertEquals("text inside a string is not a bracket", good, JsonRepair.balanced(good))
@@ -163,6 +273,18 @@ class LlmPlannerTest {
         assertFalse("notification agent needs a capability that is missing", prompt.contains("notifications:"))
         assertFalse("saved workflows are started by a fixed phrase, not offered to the model",
             prompt.contains("workflow:"))
+    }
+
+    @Test
+    fun theModelIsToldToTextInTwoStepsHoweverTheRequestIsWorded() = runTest {
+        val fx = fixture()
+        runCurrent()
+        fx.model.say("""{"nodes":[]}""")
+        planner(fx).plan("anything", fx.settings.all())
+        val prompt = fx.model.requests.single().systemPrompt
+        assertTrue(prompt.contains("\"action\":\"sms\""))
+        assertTrue(prompt.contains("\"click\":\"Send\""))
+        assertTrue(prompt.contains("dependsOn it"))
     }
 
     @Test

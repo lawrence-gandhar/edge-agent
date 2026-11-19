@@ -90,6 +90,7 @@ class DictationSession(
         val refusal = guard.refusal() ?: preconditions.check()
         if (refusal != null) return apply(VoiceEvent.Failed(refusal))
         try {
+            speech.prepare()
             gate.run { listen() }
         } catch (cancelled: CancellationException) {
             throw cancelled

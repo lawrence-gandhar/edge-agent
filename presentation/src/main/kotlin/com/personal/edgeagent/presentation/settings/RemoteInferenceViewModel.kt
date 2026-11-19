@@ -6,6 +6,7 @@ import com.personal.edgeagent.domain.SettingsRepository
 import com.personal.edgeagent.domain.inference.ConnectionReport
 import com.personal.edgeagent.domain.inference.InferenceModeController
 import com.personal.edgeagent.domain.inference.RemoteInferenceSettings
+import com.personal.edgeagent.domain.inference.withRecent
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -44,6 +45,7 @@ class RemoteInferenceViewModel @Inject constructor(
     private fun clean(value: RemoteInferenceSettings) = value.copy(
         baseUrl = value.baseUrl.trim(),
         speechBaseUrl = value.speechBaseUrl.trim(),
+        recentAddresses = value.recentAddresses.withRecent(value.baseUrl, value.speechBaseUrl),
         model = value.model.trim(),
         sttModel = value.sttModel.trim(),
         ttsModel = value.ttsModel.trim(),

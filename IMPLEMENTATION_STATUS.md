@@ -22,7 +22,22 @@ Only the project owner may set `APPROVED`.
 | 14 | Voice to agents and spoken replies | [PHASE_14](docs/phases/PHASE_14_VOICE_TO_AGENTS_AND_TTS.md) | **APPROVED** (by owner, 2026-11-15, reply "do the recommended and start") | 2026-11-15 |
 | 15 | Hands-free surfaces and lifecycle | [PHASE_15](docs/phases/PHASE_15_HANDS_FREE_SURFACES.md) | **APPROVED** | 2026-11-15 |
 | 16 | Optional wake word and hardening | [PHASE_16](docs/phases/PHASE_16_WAKE_WORD_AND_HARDENING.md) | **APPROVED** (owner, 2026-11-17) | 2026-11-15 |
-| 17 | Optional Server mode (Ollama and speech server) | [PHASE_17](docs/phases/PHASE_17_REMOTE_INFERENCE.md) | **AWAITING_APPROVAL** (added by the owner, 2026-11-17) | 2026-11-17 |
+| 17 | Optional Server mode (Ollama and speech server) | [PHASE_17](docs/phases/PHASE_17_REMOTE_INFERENCE.md) | **APPROVED** (by owner, 2026-11-18, reply "start") | 2026-11-17 |
+| 18 | Versioned releases and over-the-air update (notification, one tap, settings kept) | [PHASE_18](docs/phases/PHASE_18_OTA_UPDATE.md) | **APPROVED** (by owner, 2026-11-18, reply "yes approve the previous phases and start the new one") | 2026-11-18 |
+| 19 | Run does the setting for you: camera and brightness (volume fixed) | [PHASE_19](docs/phases/PHASE_19_DEVICE_ACTIONS.md) | **APPROVED** (by owner, 2026-11-18, reply "approved") | 2026-11-18 |
+| 20 | Play a song on YouTube, write and send a message (typed or spoken) | [PHASE_20](docs/phases/PHASE_20_MEDIA_AND_MESSAGES.md) | **AUTOMATED_TESTS_PASSED** (920 unit tests; phone typed runs pass; emulator runs and voice not done, see TEST_RESULTS) | 2026-11-19 |
+
+## Phase 19 - detail (added by the owner 2026-11-18)
+
+Status: IMPLEMENTATION_COMPLETE, AUTOMATED_TESTS_PASSED, verified on the owner's physical phone (the emulator was not used), **APPROVED by the owner on 2026-11-18** (reply "approved").
+
+Built: "take a picture" opens the system camera in Photo mode (`camera.open`); "set the brightness to N%" (`brightness.set`, needs the one-time "Modify system settings" grant, which the app opens itself); "set the volume to N%" fixed (stream name). Rule phrasings and model-planner descriptions updated, ADR-052. Not covered: silent and Do Not Disturb, Wi-Fi and Bluetooth switches, learning that a photo was taken (L149, L150).
+
+## Phase 18 - detail (added by the owner 2026-11-18)
+
+Status: IMPLEMENTATION_COMPLETE, AUTOMATED_TESTS_PASSED, EMULATOR_TESTS_PASSED (API 35 only), **APPROVED by the owner on 2026-11-18** (reply "yes approve the previous phases and start the new one"). Phase 17 was approved by the owner on 2026-11-18 (reply "start").
+
+Built: versioned releases (`version.properties`, `scripts/publish-update.ps1`), module `:update`, Settings card "App updates (optional)", the "Version X is available. Update now / Not now / Skip this version" dialog, the once-a-day check with a notification (off until the person agrees), installation through `PackageInstaller` with size, checksum, package and signing-key checks, Konsist rules, ADR-051. Not proved on the emulator: the background daily run and its notification, a real HTTPS (ngrok) address (L148).
 
 ## Phase 17 - detail (added by the owner 2026-11-17)
 

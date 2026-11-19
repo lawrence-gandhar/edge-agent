@@ -30,6 +30,8 @@ data class PrivacyInputs(
     val wakeWordOn: Boolean = false,
     /** The host the models run on while "My server" is on (ADR-050); null while everything runs on this phone. */
     val serverHost: String? = null,
+    /** The host the person agreed to look for new app versions at (ADR-051); null when updates are not set up. */
+    val updateHost: String? = null,
 )
 
 /** What the person is told about the microphone (ADR-045): sound becomes text on the phone and goes nowhere else. */
@@ -69,6 +71,8 @@ object PrivacyText {
         "Network permission: ${if (inputs.facts.requestsInternet) "requested" else "not requested"}",
         "Models run: ${inputs.serverHost?.let { "on your server, $it" } ?: "on this phone"}",
         "Web search from agents: ${policyText(inputs.networkPolicy)}",
+        inputs.updateHost?.let { "App updates: looks for new versions at $it (your server); nothing about you is sent" }
+            ?: "App updates: not set up",
     )
 
     fun policyText(policy: NetworkPolicy): String = when (policy) {

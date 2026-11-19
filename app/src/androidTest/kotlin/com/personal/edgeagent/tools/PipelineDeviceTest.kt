@@ -219,9 +219,9 @@ class PipelineDeviceTest {
     }
 
     @Test
-    fun theRegistryOffersAllFifteenToolsWithSchemasAndTheDemoMarker() {
+    fun theRegistryOffersAllEighteenToolsWithSchemasAndTheDemoMarker() {
         val names = entry.toolRegistry().all().map { it.name }
-        assertEquals("the fifteen tools of the platform, and the Phase 8 demo marker used to show recovery", 16, names.size)
+        assertEquals("the eighteen tools of the platform, and the Phase 8 demo marker used to show recovery", 19, names.size)
         assertTrue(DEMO_MARKER_TOOL in names)
         assertNotNull(entry.toolRegistry().find("notifications.reply"))
     }

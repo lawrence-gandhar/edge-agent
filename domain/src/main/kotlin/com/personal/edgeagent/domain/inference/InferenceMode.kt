@@ -25,6 +25,8 @@ data class RemoteInferenceSettings(
     val token: String = "",
     /** The pair of server addresses the person agreed to send data to. Changing an address asks again. */
     val consentedTo: String = "",
+    /** Addresses saved before, newest first, offered as one-tap choices (an ngrok address changes often). */
+    val recentAddresses: List<String> = emptyList(),
 ) {
     /** What the consent covers: both addresses, so pointing either one somewhere new needs a new agreement. */
     val consentKey: String get() = "${baseUrl.trim()}|${speechBaseUrl.trim()}"
@@ -87,6 +89,12 @@ data class ConnectionReport(val languageProblem: String?, val speechProblem: Str
     val languageOk: Boolean get() = languageProblem == null
     val speechOk: Boolean get() = speechProblem == null
 }
+
+private const val MAX_RECENT_ADDRESSES = 10
+
+/** The history with [urls] put first (blanks skipped, repeats merged), keeping the newest [MAX_RECENT_ADDRESSES]. */
+fun List<String>.withRecent(vararg urls: String): List<String> =
+    (urls.map { it.trim() }.filter { it.isNotEmpty() } + this).distinct().take(MAX_RECENT_ADDRESSES)
 
 /** The host part of an address ("http://10.0.2.2:11434/x" gives "10.0.2.2:11434"); blank when there is none. */
 fun hostOf(url: String): String = url.trim().substringAfter("://").substringBefore('/').substringBefore('?')

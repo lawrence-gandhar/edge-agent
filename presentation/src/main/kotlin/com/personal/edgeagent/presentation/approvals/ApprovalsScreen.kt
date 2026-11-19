@@ -1,5 +1,6 @@
 package com.personal.edgeagent.presentation.approvals
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +15,8 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,20 +40,32 @@ const val APPROVE_LABEL = "Approve"
 const val DENY_LABEL = "Deny"
 const val CONFIRM_LABEL = "Yes, approve"
 const val BACK_TO_REVIEW_LABEL = "Not yet"
+const val ALWAYS_LABEL = "Always allow this"
+const val FORGET_LABEL = "Remove"
 const val TAB_PENDING = "Pending"
 const val TAB_HISTORY = "History"
 const val TAB_AUDIT = "Audit log"
+const val TAB_ALWAYS = "Always allowed"
 const val DETAILS_LABEL = "Show details"
 const val HIDE_DETAILS_LABEL = "Hide details"
 const val APPROVAL_LIST_TAG = "approval-list"
 
 /** The decisions a person can make on a request. Only this screen is given them. */
-data class ApprovalActions(val onApprove: (ApprovalRequest) -> Unit, val onDeny: (ApprovalRequest) -> Unit)
+data class ApprovalActions(
+    val onApprove: (ApprovalRequest) -> Unit,
+    val onDeny: (ApprovalRequest) -> Unit,
+    val onApproveAlways: (ApprovalRequest) -> Unit = {},
+    val onForget: (String) -> Unit = {},
+)
 
 @Composable
 fun ApprovalsRoute(onBack: () -> Unit, viewModel: ApprovalViewModel = hiltViewModel()) {
     val state = viewModel.state.collectAsStateWithLifecycle().value
-    ApprovalsScreen(state, onBack, ApprovalActions(viewModel::approve, viewModel::deny))
+    StepAsideWhenDecided(hasPending = state.pending.isNotEmpty())
+    ApprovalsScreen(
+        state, onBack,
+        ApprovalActions(viewModel::approve, viewModel::deny, viewModel::approveAlways, viewModel::forget),
+    )
 }
 
 @Composable
@@ -60,7 +75,7 @@ fun ApprovalsScreen(state: ApprovalsUiState, onBack: () -> Unit, actions: Approv
     ScreenScaffold(title = "Approval Centre", onBack = onBack) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
             TabRow(selectedTabIndex = tab) {
-                listOf(TAB_PENDING, TAB_HISTORY, TAB_AUDIT).forEachIndexed { index, title ->
+                listOf(TAB_PENDING, TAB_HISTORY, TAB_AUDIT, TAB_ALWAYS).forEachIndexed { index, title ->
                     Tab(selected = tab == index, onClick = { tab = index }, text = { Text(title) })
                 }
             }
@@ -68,7 +83,8 @@ fun ApprovalsScreen(state: ApprovalsUiState, onBack: () -> Unit, actions: Approv
             when (tab) {
                 0 -> PendingList(state, actions)
                 1 -> HistoryList(state.history)
-                else -> AuditList(state.audit)
+                2 -> AuditList(state.audit)
+                else -> AlwaysList(state.remembered, actions.onForget)
             }
         }
     }
@@ -117,17 +133,31 @@ private fun DecisionButtons(request: ApprovalRequest, actions: ApprovalActions) 
         }
     }
     if (confirming) {
-        ConfirmDialog(request, onConfirm = { confirming = false; actions.onApprove(request) }) { confirming = false }
+        ConfirmDialog(
+            request,
+            onConfirm = { confirming = false; actions.onApprove(request) },
+            onAlways = { confirming = false; actions.onApproveAlways(request) },
+        ) { confirming = false }
     }
 }
 
 @Composable
-private fun ConfirmDialog(request: ApprovalRequest, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+private fun ConfirmDialog(
+    request: ApprovalRequest,
+    onConfirm: () -> Unit,
+    onAlways: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Approve this ${request.risk.label().lowercase()}-risk action?") },
         text = { Text(request.displaySummary) },
-        confirmButton = { TextButton(onClick = onConfirm) { Text(CONFIRM_LABEL) } },
+        confirmButton = {
+            Row {
+                TextButton(onClick = onAlways) { Text(ALWAYS_LABEL) }
+                TextButton(onClick = onConfirm) { Text(CONFIRM_LABEL) }
+            }
+        },
         dismissButton = { TextButton(onClick = onDismiss) { Text(BACK_TO_REVIEW_LABEL) } },
     )
 }
@@ -158,5 +188,33 @@ private fun AuditList(audit: List<AuditEntry>) {
         items(audit, key = { it.id }) {
             ListRow(title = it.line(), supporting = "${it.risk?.label() ?: "-"} risk: ${it.detail}")
         }
+    }
+}
+
+@Composable
+private fun AlwaysList(remembered: List<String>, onForget: (String) -> Unit) {
+    if (remembered.isEmpty()) {
+        EmptyState("Nothing is always allowed", "Choose \"$ALWAYS_LABEL\" on a request to stop being asked about it.")
+        return
+    }
+    LazyColumn(modifier = Modifier.padding(horizontal = 16.dp)) {
+        items(remembered, key = { it }) { key ->
+            ListRow(title = key.replace("|", " : "), supporting = "Runs without asking") {
+                TextButton(onClick = { onForget(key) }) { Text(FORGET_LABEL) }
+            }
+        }
+    }
+}
+
+/**
+ * Once the last waiting request is decided, this app steps back so the app the agent was working in (the draft in
+ * Messages) is in front again for the step that follows. Agents never operate this app's own screens.
+ */
+@Composable
+private fun StepAsideWhenDecided(hasPending: Boolean) {
+    val activity = LocalActivity.current
+    var hadPending by remember { mutableStateOf(false) }
+    LaunchedEffect(hasPending) {
+        if (hasPending) hadPending = true else if (hadPending) activity?.moveTaskToBack(true)
     }
 }

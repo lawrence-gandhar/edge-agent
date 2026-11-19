@@ -123,6 +123,13 @@ class LogsAndPrivacyTest {
     }
 
     @Test
+    fun theUpdateHostIsNamedOnlyWhenUpdatesAreSetUp() {
+        assertTrue("App updates: not set up" in PrivacyText.report(inputs(internet = true)).network)
+        val set = PrivacyText.report(inputs(internet = true).copy(updateHost = "my-box.ngrok-free.app"))
+        assertTrue(set.network.any { it.startsWith("App updates: looks for new versions at my-box.ngrok-free.app") })
+    }
+
+    @Test
     fun theReportShowsPolicyStorageRetentionAndEncryption() {
         val report = PrivacyText.report(inputs())
         assertTrue("Web search from agents: asks you each time" in report.network)

@@ -1,8 +1,10 @@
 package com.personal.edgeagent.tools.systemcontrol
 
 import android.content.Context
+import com.personal.edgeagent.core.platform.IntentLauncher
 import com.personal.edgeagent.domain.BatteryReader
 import com.personal.edgeagent.domain.SettingsOpener
+import com.personal.edgeagent.domain.tools.BrightnessControl
 import com.personal.edgeagent.domain.tools.DeviceStatusSource
 import com.personal.edgeagent.domain.tools.SystemControl
 import com.personal.edgeagent.domain.tools.TorchControl
@@ -27,6 +29,11 @@ object SystemControlModule {
 
     @Provides
     @Singleton
+    fun brightnessControl(@ApplicationContext context: Context, launcher: IntentLauncher): BrightnessControl =
+        AndroidBrightnessControl(context, launcher)
+
+    @Provides
+    @Singleton
     fun deviceStatus(
         @ApplicationContext context: Context,
         battery: BatteryReader,
@@ -40,5 +47,6 @@ object SystemControlModule {
         volume: VolumeControl,
         torch: TorchControl,
         settings: SettingsOpener,
-    ): SystemControl = SystemControlTools(status, volume, torch, settings)
+        brightness: BrightnessControl,
+    ): SystemControl = SystemControlTools(status, volume, torch, settings, brightness)
 }

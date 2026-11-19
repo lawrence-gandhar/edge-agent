@@ -13,6 +13,9 @@ import com.personal.edgeagent.domain.CapabilityState
 import com.personal.edgeagent.domain.voice.VoiceAssetKind
 import com.personal.edgeagent.domain.voice.VoiceAssetManagement
 import com.personal.edgeagent.domain.voice.VoiceAssetStore
+import com.personal.edgeagent.voice.ASSET_SCHEME
+import com.personal.edgeagent.voice.BUNDLED_MODELS_FOLDER
+import com.personal.edgeagent.voice.BundledModelSource
 import com.personal.edgeagent.voice.DefaultVoiceAssetManagement
 import com.personal.edgeagent.voice.VoiceAssetImporter
 import dagger.Module
@@ -23,6 +26,7 @@ import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import kotlinx.coroutines.flow.first
 import java.io.File
+import java.io.InputStream
 import javax.inject.Singleton
 
 private const val VOICE_MODELS_FOLDER = "voice-models"
@@ -49,11 +53,15 @@ object VoiceModule {
         store,
         VoiceAssetImporter(
             File(context.filesDir, VOICE_MODELS_FOLDER),
-            { uri -> context.contentResolver.openInputStream(Uri.parse(uri)) },
+            { uri -> openSource(context, uri) },
             ids,
         ),
         dispatchers,
     )
+
+    @Provides
+    fun bundledModelSource(@ApplicationContext context: Context): BundledModelSource =
+        BundledModelSource { context.assets.list(BUNDLED_MODELS_FOLDER).orEmpty().toList() }
 
     @Provides @IntoSet
     fun sttInstalledProbe(store: VoiceAssetStore): CapabilityProbe =
@@ -63,6 +71,14 @@ object VoiceModule {
     fun ttsInstalledProbe(store: VoiceAssetStore): CapabilityProbe =
         InstalledProbe(Capability.VOICE_TTS_INSTALLED, VoiceAssetKind.TTS, store)
 }
+
+/** A picked file is a content Uri; a model packed in the app is `asset:voice-models/<name>.zip`. */
+private fun openSource(context: Context, uri: String): InputStream? =
+    if (uri.startsWith(ASSET_SCHEME)) {
+        context.assets.open(uri.removePrefix(ASSET_SCHEME))
+    } else {
+        context.contentResolver.openInputStream(Uri.parse(uri))
+    }
 
 /** Cheap on purpose (it runs before every request): it asks the store, not the files. Integrity is checked at load. */
 private class InstalledProbe(

@@ -5,6 +5,7 @@ import com.personal.edgeagent.core.security.ArgsCanonicalizer
 import com.personal.edgeagent.domain.security.ApprovalDraft
 import com.personal.edgeagent.domain.security.ApprovalId
 import com.personal.edgeagent.domain.security.ApprovalRequester
+import com.personal.edgeagent.domain.security.StandingApprovals
 import com.personal.edgeagent.domain.security.AuditOutcome
 import com.personal.edgeagent.domain.tools.ToolCall
 import com.personal.edgeagent.domain.tools.ToolErrorCode
@@ -22,13 +23,19 @@ data class ApprovalContext(
  * Turns "this call needs a human" into either a pending request or the spending of a grant the human already gave.
  * It can ask and consume, never approve ([ApprovalRequester] has no way to).
  */
-class ApprovalGate(private val approvals: ApprovalRequester) {
-    /** Null when a valid grant for exactly this call was spent; otherwise the verdict that ends the call. */
+class ApprovalGate(private val approvals: ApprovalRequester, private val standing: StandingApprovals) {
+    /**
+     * Null when a valid grant for exactly this call was spent, or the person already said "always allow" to this
+     * kind of action (ADR-055); otherwise the verdict that ends the call.
+     */
     suspend fun check(context: ApprovalContext): Verdict.Stop? {
-        val grant = context.call.approvalId ?: return ask(context)
+        val grant = context.call.approvalId ?: return if (isStanding(context)) null else ask(context)
         val spent = approvals.consume(grant, context.call.toolName, context.digest)
         return if (spent is AppResult.Failure) rejected(context, grant, spent.error.message) else null
     }
+
+    private suspend fun isStanding(context: ApprovalContext) =
+        standing.covers(context.call.toolName, ArgsCanonicalizer.canonicalize(context.call.arguments))
 
     /** Creates (or finds) the pending request and tells the caller to wait. */
     suspend fun ask(context: ApprovalContext): Verdict.Stop {

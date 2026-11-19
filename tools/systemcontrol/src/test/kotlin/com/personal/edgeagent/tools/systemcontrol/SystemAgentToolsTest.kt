@@ -66,8 +66,17 @@ class SystemAgentToolsTest {
     }
 
     @Test
-    fun theModuleContributesAllFourTools() {
+    fun brightnessTakesAPercentageOnly() = runTest {
+        val tool = BrightnessSetTool(system)
+        tool.execute(args(tool, "percent" to "70"), approved = false)
+        assertEquals(listOf("brightness:70"), system.calls)
+        assertTrue(ArgumentValidator().validate(tool.spec, mapOf("percent" to 101)) is AppResult.Failure)
+    }
+
+    @Test
+    fun theModuleContributesAllFiveTools() {
         val names = SystemToolsModule.tools(system).map { it.name }.toSet()
-        assertEquals(setOf("device.status", "volume.set", "flashlight.toggle", "settings.open"), names)
+        val expected = setOf("device.status", "volume.set", "brightness.set", "flashlight.toggle", "settings.open")
+        assertEquals(expected, names)
     }
 }

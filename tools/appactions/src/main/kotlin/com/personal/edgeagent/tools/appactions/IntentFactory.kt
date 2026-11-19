@@ -5,8 +5,12 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.AlarmClock
+import android.provider.MediaStore
 import androidx.core.net.toUri
 import com.personal.edgeagent.domain.tools.LaunchRequest
+
+// YouTube Music answers the official play-from-search request; the YouTube app has no such call.
+private const val YOUTUBE_MUSIC_PACKAGE = "com.google.android.apps.youtube.music"
 
 /** Builds the standard Android Intent for each [LaunchRequest]. Pure construction, no side effects. */
 class IntentFactory(private val packageManager: PackageManager) {
@@ -16,6 +20,12 @@ class IntentFactory(private val packageManager: PackageManager) {
         is LaunchRequest.ComposeMessage -> composeMessage(request)
         is LaunchRequest.SetAlarm -> setAlarm(request)
         is LaunchRequest.WebSearch -> Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, request.query)
+        LaunchRequest.OpenCamera -> Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+        is LaunchRequest.YoutubeSearch -> Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
+            .setPackage(YOUTUBE_MUSIC_PACKAGE)
+            .putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/audio")
+            .putExtra(MediaStore.EXTRA_MEDIA_TITLE, request.query)
+            .putExtra(SearchManager.QUERY, request.query)
     }
 
     // ACTION_SENDTO with an smsto: URI opens a composer; the user must press Send in the messaging app.

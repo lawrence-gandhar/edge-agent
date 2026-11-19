@@ -5,6 +5,7 @@ import com.personal.edgeagent.core.platform.IntentLauncher
 import com.personal.edgeagent.domain.SettingsRepository
 import com.personal.edgeagent.domain.tools.ActivityLauncher
 import com.personal.edgeagent.domain.tools.AppActions
+import com.personal.edgeagent.domain.tools.ContactLookup
 import com.personal.edgeagent.domain.tools.LaunchableApps
 import dagger.Module
 import dagger.Provides
@@ -28,6 +29,14 @@ object AppActionsModule {
 
     @Provides
     @Singleton
-    fun appActions(apps: LaunchableApps, launcher: ActivityLauncher, settings: SettingsRepository): AppActions =
-        AppActionExecutor(apps, launcher, settings)
+    fun contactLookup(@ApplicationContext context: Context): ContactLookup = AndroidContactLookup(context)
+
+    @Provides
+    @Singleton
+    fun appActions(
+        apps: LaunchableApps,
+        launcher: ActivityLauncher,
+        settings: SettingsRepository,
+        contacts: ContactLookup,
+    ): AppActions = AppActionExecutor(apps, launcher, settings, contacts)
 }

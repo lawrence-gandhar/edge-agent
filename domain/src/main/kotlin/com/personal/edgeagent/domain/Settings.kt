@@ -2,6 +2,7 @@ package com.personal.edgeagent.domain
 
 import com.personal.edgeagent.domain.inference.InferenceMode
 import com.personal.edgeagent.domain.inference.RemoteInferenceSettings
+import com.personal.edgeagent.domain.update.UpdateSettings
 import kotlinx.coroutines.flow.Flow
 
 /** Controls the only optional external activity: browser searches (docs/OFFLINE_OPERATION.md). */
@@ -19,8 +20,8 @@ data class AppSettings(
     val recoverOnBoot: Boolean = false,
     /** Answers to spoken requests are read aloud (needs an imported voice). */
     val speakReplies: Boolean = true,
-    /** Off by default: a spoken request is shown for the person to read and run. On runs it at once. */
-    val runSpokenRequests: Boolean = false,
+    /** On by default: a spoken request runs at once (approvals still apply). Off shows it for the person to run. */
+    val runSpokenRequests: Boolean = true,
     /** How fast the voice talks, in percent of normal (see [SPEED_RANGE]). */
     val speechSpeedPercent: Int = DEFAULT_SPEED,
     /** Off by default. On means the phone listens for the wake phrase (needs [wakeWordConsented]). */
@@ -33,6 +34,10 @@ data class AppSettings(
     /** Where the models run: on this phone (default) or on the person's own server (ADR-050). */
     val inferenceMode: InferenceMode = InferenceMode.LOCAL,
     val remote: RemoteInferenceSettings = RemoteInferenceSettings(),
+    /** Where new versions come from and whether to look every day (ADR-051). */
+    val update: UpdateSettings = UpdateSettings(),
+    /** Kinds of action the person said "always allow" to in the Approval Centre (ADR-055). */
+    val standingApprovals: Set<String> = emptySet(),
 ) {
     companion object {
         const val DEFAULT_SPEED = 100

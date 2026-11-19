@@ -4,6 +4,41 @@ Each phase appends a section using the template at the bottom. Results are copie
 
 ---
 
+## Phase 20: Play a song on YouTube, write and send a message (2026-11-19)
+
+| Check | Result |
+|---|---|
+| All unit tests (`gradlew testDebugUnitTest test`, includes the plain JVM modules the script's task skips, such as `:agents` and `:execution`) | 920 tests, 0 failures, 0 errors, 0 skipped (includes Konsist) |
+| New unit tests | `StandingApprovalsTest` (remember, other target still asks, destructive and financial never remembered, take back), `ApprovalsTest` (approve always, never-rememberable message), accessibility click waits for the other app to come forward, planner: several names as one chain per person, engine: `runsAfter` waits and still runs after a failure, `runsAfter` cycle refused, `StandingApprovalArchitectureTest` (Konsist) |
+| detekt, lint (Debug and Release), `verify-manifest.ps1`, both builds | clean; signed release 229.6 MB, debug 254.3 MB (built 2026-11-19 12:42 and 12:39) |
+| Physical phone (realme RMX3762, Android 14) | contact name "Ankur Sharma" and "harish": draft opened to the right contact and the agent tapped Send; "Always allow this" stored `sms.draft` and `ui.click : send`, and the next run sent with no approval card; "to Ankur, Saurabh and Harish": Ankur sent, "Saurabh" refused as matching three contacts, Harish skipped (before `runsAfter`); with `runsAfter`, "to Saurabh Kumar Dotsquares and Harish": both sent, no card; "play Shape of You on YouTube": YouTube Music opened on the song, a 31 s ad first |
+
+### Real defects found by testing (all fixed, nothing weakened)
+1. The draft step timed out at 30 s while its approval card waited, so a late approval did nothing: the draft now gets the person-wait (150 s); planner test asserts it.
+2. The agent's Send tap was refused ("may not operate this app's own screens") because the approval dialog was in front: a tap now waits up to 8 s for another app, and the Approval Centre steps aside after its last decision.
+3. A list of names was read as one contact name ("No contact named 'Ankur, Saurabh and Harish'"): one chain per name.
+4. One unclear name cancelled every later name: new `runsAfter` edge (finished, not succeeded).
+5. Stale KSP cache left `CommandViewModel` without Hilt code (app crashed on the Dashboard): `:presentation:kspDebugKotlin kspReleaseKotlin --rerun --no-build-cache`, then rebuild.
+
+### Not done
+Emulator runs (API 35, 26, 37) and the instrumented tests were not rerun for this phase's changes. Voice (spoken) send and play were not run: they need real speech into the microphone. The Accessibility-off failure message was not run on the phone (switching a security setting off over adb was not done). `scripts/test.ps1` runs `testDebugUnitTest` only, so it skips plain JVM modules; use `gradlew testDebugUnitTest test`.
+
+## Phase 19: Run does the setting for you, camera and brightness (2026-11-18)
+
+| Check | Result |
+|---|---|
+| Unit tests, all modules (`gradlew testDebugUnitTest`) | 886 tests, 0 failures, 0 errors, 0 skipped (includes Konsist) |
+| New unit tests | planner: take a picture / photo / selfie / open the camera, brightness N, volume N (stream `music`); `CameraOpenTool`, `BrightnessSetTool`, executor `openCamera`, `setBrightness` range and missing-permission paths |
+| detekt, lint, `verify-manifest.ps1`, debug build | clean (`scripts/build.ps1 -Variant Debug`) |
+| Signed release build | clean (`scripts/build.ps1 -Variant Release`); `WRITE_SETTINGS` present in the APK |
+| Physical phone (realme RMX3762, Android 14), installed over v1.0.2 | "set the volume to 50%": media volume 16 to 8 of 16, result "Volume for music set to 50%". "take a picture": system camera opened in Photo mode. "set the brightness to 70%": first run opened the Modify system settings page for Edge Agent and reported the missing permission; after the person allowed it, the same request set brightness to 178/255, manual mode, result "Brightness set to 70%" |
+
+### Real defects found by testing (all fixed, nothing weakened)
+1. "set the volume to 50%" failed: the rule planner, agent description and summary used stream `media`, the tool accepts `music`. One name everywhere; planner test now asserts the stream.
+2. A model plan wrapped in a code fence and missing its last brace ("what is the memory usage" on the server model) was rejected as not JSON: the repair now drops trailing text and the closing fence before closing the braces; test added with the exact reply.
+
+### Not done
+Emulator run (API 35, 26, 37) and the earlier acceptance scripts were not rerun; the shutter tap was not performed, so a saved photo was not observed; "silent", Wi-Fi and Bluetooth switches are out of scope (L149).
 ## Phase 17: Optional Server mode, Ollama and speech server (2026-11-17)
 
 | Check | Result |
@@ -779,3 +814,10 @@ Hilt, Room, DataStore, navigation and the capability probes were added, so a mod
 | Metric | Baseline | This phase | Δ |
 ### Failed tests and resolution
 ```
+
+## Phase 18 - versioned releases and over-the-air update (2026-11-18)
+- Build: `scripts/build.ps1` and `-Variant Release` (assemble, detekt, lint, manifest check) passed; the release is signed by the script.
+- Unit tests: `./gradlew testDebugUnitTest detekt` passed across all modules, including the new `UpdateTest` (manifest parsing, no request without address or agreement or with a public http address, newer or same release, redirect and 404 refused, verified download installed and cached file removed, wrong size, checksum or signer never reaches the installer, missing install permission asks first, agreement per host, one announcement per release), the privacy line test, and the Konsist rules (`onlyTheAppKnowsTheUpdateModule`, `theUpdateModuleKnowsOnlyTheDomain`, connections only in `:remote:ollama` and `:update`).
+- Emulator acceptance (`scripts/acceptance-phase18.ps1`, Agent_API35): A1-A4 a release signed with another key is announced and then refused with the reason, nothing installed; B1-B3 the newer release is announced and installed over the old one (1.0.2 to 1.0.3, no uninstall); C1-C3 the saved address, the agreement and the new installed version are there after the update. All 10 checks passed.
+- Not run: see L148.
+

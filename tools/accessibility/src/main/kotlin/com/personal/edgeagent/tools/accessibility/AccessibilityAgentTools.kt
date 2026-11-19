@@ -45,6 +45,9 @@ class UiClickTool(private val automation: AccessibilityAutomation) : AgentTool {
     override val spec = ToolSpec(
         parameters = listOf(
             ToolParam.Text("query", "Text, description or id of the control", maxLength = MAX_QUERY, isTarget = true),
+            ToolParam.Flag("first", "True to tap the first match when several controls match", required = false),
+            ToolParam.Flag("wholeWord", "True to match the query only as a whole word", required = false),
+            ToolParam.Text("avoid", "Skip controls with this text", required = false, maxLength = MAX_QUERY),
         ),
         baseRisk = RiskLevel.MEDIUM,
         requiredCapabilities = NEEDS_ACCESSIBILITY,
@@ -54,7 +57,15 @@ class UiClickTool(private val automation: AccessibilityAutomation) : AgentTool {
     )
 
     override suspend fun execute(arguments: ValidatedArgs, approved: Boolean): ToolResult =
-        ToolResultMapper.fromUnit(automation.click(arguments.string("query"), approved))
+        ToolResultMapper.fromUnit(
+            automation.click(
+                arguments.string("query"),
+                approved,
+                arguments.booleanOrNull("first") == true,
+                arguments.stringOrNull("avoid"),
+                arguments.booleanOrNull("wholeWord") == true,
+            ),
+        )
 
     override fun summarize(arguments: ValidatedArgs): String =
         "Click ${ToolSummaryFormatter.quoted(arguments.string("query"))} in the app that is currently open"

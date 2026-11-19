@@ -5,6 +5,7 @@ import com.personal.edgeagent.domain.agent.NodeStatus
 import com.personal.edgeagent.domain.agent.textOrNull
 import com.personal.edgeagent.domain.security.ApprovalId
 import com.personal.edgeagent.domain.security.ApprovalStatus
+import com.personal.edgeagent.domain.tools.ToolErrorCode
 import com.personal.edgeagent.domain.tools.ToolResult
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
@@ -80,6 +81,58 @@ class AutomationAgentTest {
         assertEquals(ApprovalId("a1"), fx.invokers.calls.last().approvalId)
         val performed = (node.output!!["performed"] as JsonArray).map { (it as JsonPrimitive).content }
         assertEquals(listOf("ui.click"), performed)
+    }
+
+    private fun AgentsFixture.tapPlan(): ExecutionPlan {
+        val params = JsonObject(mapOf("click" to JsonPrimitive("play video"), "first" to JsonPrimitive(true)))
+        return ExecutionPlan("tap", listOf(builder.node("tap", AgentDescriptors.automation, params)))
+    }
+
+    @Test
+    fun aFixedTapWaitsForTheControlToAppearAndNeedsNoModel() = runTest {
+        val fx = fixture()
+        var misses = 2
+        fx.invokers.handler = {
+            if (misses-- > 0) {
+                ToolResult.Failure(ToolErrorCode.CAPABILITY_UNAVAILABLE, "No matching element for 'play video'", true)
+            } else {
+                ToolResult.Success(JsonPrimitive("ok"))
+            }
+        }
+        val node = fx.engine.run(fx.tapPlan()).nodes.getValue("tap")
+        assertEquals(NodeStatus.SUCCEEDED, node.status)
+        assertEquals(listOf("ui.click", "ui.click", "ui.click"), fx.invokers.calls.map { it.toolName })
+        assertEquals(true, fx.invokers.calls.first().arguments["first"])
+        assertTrue(fx.model.requests.isEmpty())
+    }
+
+    @Test
+    fun aListLongerThanTheScreenIsScrolledUntilTheControlShowsUp() = runTest {
+        val fx = fixture()
+        var misses = 4
+        fx.invokers.handler = { call ->
+            if (call.toolName == "ui.click" && misses-- > 0) {
+                ToolResult.Failure(ToolErrorCode.CAPABILITY_UNAVAILABLE, "No matching element for 'play video'", true)
+            } else {
+                ToolResult.Success(JsonPrimitive("ok"))
+            }
+        }
+        val node = fx.engine.run(fx.tapPlan()).nodes.getValue("tap")
+        assertEquals(NodeStatus.SUCCEEDED, node.status)
+        val names = fx.invokers.calls.map { it.toolName }
+        assertEquals(5, names.count { it == "ui.click" })
+        assertTrue("scrolls after the first misses", names.count { it == "ui.global_action" } >= 2)
+        val scroll = fx.invokers.calls.first { it.toolName == "ui.global_action" }
+        assertEquals("scroll_forward", scroll.arguments["action"])
+    }
+
+    @Test
+    fun aFixedTapThatIsRefusedIsNotRepeated() = runTest {
+        val fx = fixture()
+        fx.invokers.handler = { ToolResult.Failure(ToolErrorCode.PERMISSION_REQUIRED, "Accessibility is off", false) }
+        val node = fx.engine.run(fx.tapPlan()).nodes.getValue("tap")
+        assertEquals(NodeStatus.FAILED, node.status)
+        assertEquals(1, fx.invokers.calls.size)
     }
 
     @Test

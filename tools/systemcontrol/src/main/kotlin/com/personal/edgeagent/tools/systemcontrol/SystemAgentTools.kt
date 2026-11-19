@@ -57,6 +57,23 @@ class VolumeSetTool(private val system: SystemControl) : AgentTool {
         ToolResultMapper.fromUnit(system.changeVolume(arguments.string("stream"), arguments.int("percent")))
 }
 
+/** `brightness.set`: sets the screen brightness to a percentage. Needs the "Modify system settings" permission. */
+class BrightnessSetTool(private val system: SystemControl) : AgentTool {
+    override val name = "brightness.set"
+    override val description = "Set the screen brightness to a percentage."
+    override val spec = ToolSpec(
+        parameters = listOf(ToolParam.Whole("percent", "Brightness, 0-$PERCENT_MAX", min = 0, max = PERCENT_MAX)),
+        baseRisk = RiskLevel.MEDIUM,
+        requiredCapabilities = emptySet(),
+        timeout = STANDARD_TOOL_TIMEOUT,
+        idempotent = true,
+        sideEffect = SideEffect.LOCAL_UI,
+    )
+
+    override suspend fun execute(arguments: ValidatedArgs, approved: Boolean): ToolResult =
+        ToolResultMapper.fromUnit(system.setBrightness(arguments.int("percent")))
+}
+
 /** `flashlight.toggle`: switches the camera torch on or off (no camera permission is needed for the torch). */
 class FlashlightTool(private val system: SystemControl) : AgentTool {
     override val name = "flashlight.toggle"
@@ -100,6 +117,7 @@ object SystemToolsModule {
     fun tools(system: SystemControl): Set<AgentTool> = setOf(
         DeviceStatusTool(system),
         VolumeSetTool(system),
+        BrightnessSetTool(system),
         FlashlightTool(system),
         SettingsOpenTool(system),
     )

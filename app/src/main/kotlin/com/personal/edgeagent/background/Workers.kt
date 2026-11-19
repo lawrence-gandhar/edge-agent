@@ -6,6 +6,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.personal.edgeagent.appupdate.UpdateAnnouncer
+import com.personal.edgeagent.appupdate.UpdateCheckWorker
 import com.personal.edgeagent.core.common.AppResult
 import com.personal.edgeagent.domain.memory.MemoryManager
 import com.personal.edgeagent.domain.recovery.Recovery
@@ -34,6 +36,7 @@ class WorkerDependencies(
     val memory: MemoryManager,
     val workflows: WorkflowManager,
     val budgets: ResourceBudgets,
+    val updates: UpdateAnnouncer,
 )
 
 /**
@@ -133,6 +136,8 @@ class AgentWorkerFactory(private val dependencies: () -> WorkerDependencies) : W
                 dependencies().let { ScheduledWorkflowWorker(appContext, workerParameters, it.workflows, it.budgets) }
             RetentionWorker::class.java.name ->
                 dependencies().let { RetentionWorker(appContext, workerParameters, it.memory) }
+            UpdateCheckWorker::class.java.name ->
+                dependencies().let { UpdateCheckWorker(appContext, workerParameters, it.updates) }
             else -> null
         }
 }

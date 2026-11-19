@@ -24,6 +24,11 @@ interface TorchControl {
     fun set(enabled: Boolean): AppResult<Unit>
 }
 
+/** Screen brightness as a percentage. Needs the special "Modify system settings" permission. */
+fun interface BrightnessControl {
+    fun set(percent: Int): AppResult<Unit>
+}
+
 data class DeviceStatus(
     val battery: BatteryStatus?,
     val ringerMode: String,
@@ -43,5 +48,6 @@ interface SystemControl {
     suspend fun deviceStatus(): AppResult<String>
     suspend fun changeVolume(streamType: String, levelPercent: Int): AppResult<Unit>
     suspend fun setTorch(enable: Boolean): AppResult<Unit>
+    suspend fun setBrightness(levelPercent: Int): AppResult<Unit>
     suspend fun openSettings(panelType: String): AppResult<Unit>
 }

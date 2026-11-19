@@ -19,7 +19,7 @@ class DefaultPermissionManager(private val source: PermissionStatusSource) : Per
     override fun canRequestInApp(permission: AppPermission): Boolean =
         when (permission) {
             AppPermission.POST_NOTIFICATIONS -> Sdk.atLeast(API_POST_NOTIFICATIONS_RUNTIME)
-            AppPermission.RECORD_AUDIO -> true
+            AppPermission.RECORD_AUDIO, AppPermission.READ_CONTACTS -> true
             else -> false
         }
 }

@@ -38,6 +38,7 @@ class PrivacyViewModel @Inject constructor(
             wakeWordOn = current.wakeWordEnabled && current.wakeWordConsented,
             serverHost = current.takeIf { it.inferenceMode == InferenceMode.REMOTE && it.remote.isConsented }
                 ?.let { hostOf(it.remote.baseUrl) },
+            updateHost = current.update.takeIf { it.isConsented }?.host,
         )
         PrivacyText.report(inputs)
     }.map<PrivacyReport, PrivacyReport?> { it }

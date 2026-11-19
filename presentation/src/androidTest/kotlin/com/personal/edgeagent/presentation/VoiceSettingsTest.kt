@@ -57,9 +57,10 @@ class VoiceSettingsTest {
     }
 
     @Test
-    fun runningSpokenRequestsStartsOffAndTheTapTurnsItOn() {
+    fun theTapTurnsRunningSpokenRequestsOnWhenItIsOff() {
         var chosen: Boolean? = null
-        show(AppSettings(), onRun = { chosen = it })
+        // The default is on since Phase 14's follow-up; this test is about the tap, so it starts from off.
+        show(AppSettings(runSpokenRequests = false), onRun = { chosen = it })
         scrollTo(RUN_SPOKEN_LABEL)
         rule.onNodeWithText(RUN_SPOKEN_LABEL).performClick()
         assertEquals(true, chosen)

@@ -12,7 +12,8 @@ private typealias Tier = (UiNode, String) -> Boolean
 
 /**
  * Finds the element a query refers to. Exact matches (id, then text, then content description) always win over
- * partial matches, and a tier with more than one hit is rejected as ambiguous instead of guessing.
+ * partial matches (text and description first, ids last), and a tier with more than one hit is rejected as
+ * ambiguous instead of guessing.
  * Password fields are never matchable.
  */
 class NodeMatcher {
@@ -35,11 +36,12 @@ class NodeMatcher {
             { node, query -> node.resourceId.equals(query, ignoreCase = true) || node.shortId.equals(query, true) },
             { node, query -> node.text?.trim().equals(query, ignoreCase = true) },
             { node, query -> node.contentDescription?.trim().equals(query, ignoreCase = true) },
-            { node, query -> containsIgnoreCase(node, query) },
+            { node, query -> containsIgnoreCase(listOf(node.text, node.contentDescription), query) },
+            // Ids come last: an id such as mini_player_metadata must not win over what the person can read.
+            { node, query -> containsIgnoreCase(listOf(node.shortId), query) },
         )
 
-        fun containsIgnoreCase(node: UiNode, query: String): Boolean =
-            listOf(node.text, node.contentDescription, node.shortId)
-                .any { it?.contains(query, ignoreCase = true) == true }
+        fun containsIgnoreCase(values: List<String?>, query: String): Boolean =
+            values.any { it?.contains(query, ignoreCase = true) == true }
     }
 }

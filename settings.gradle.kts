@@ -37,6 +37,7 @@ include(
     ":ai:framework-adk",
     ":ai:framework-koog",
     ":remote:ollama",
+    ":update",
     ":tools:registry",
     ":tools:accessibility",
     ":tools:appactions",

@@ -63,6 +63,7 @@ private fun AppPermission.title(): String = when (this) {
     AppPermission.ACCESSIBILITY -> "Accessibility service"
     AppPermission.NOTIFICATION_ACCESS -> "Notification access"
     AppPermission.RECORD_AUDIO -> "Microphone"
+    AppPermission.READ_CONTACTS -> "Contacts"
 }
 
 private fun AppPermission.description(): String = when (this) {
@@ -70,4 +71,6 @@ private fun AppPermission.description(): String = when (this) {
     AppPermission.ACCESSIBILITY -> "Lets agents read and operate other apps' screens. You enable it in Settings."
     AppPermission.NOTIFICATION_ACCESS -> "Lets agents read and summarise notifications. You enable it in Settings."
     AppPermission.RECORD_AUDIO -> "Lets you speak a request. It becomes text on this phone and is never saved or sent."
+    AppPermission.READ_CONTACTS ->
+        "Lets the message agent find a contact's number by name. Only the matching name and number are read."
 }

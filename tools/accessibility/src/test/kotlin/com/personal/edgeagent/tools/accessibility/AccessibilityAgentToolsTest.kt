@@ -32,6 +32,13 @@ class AccessibilityAgentToolsTest {
     }
 
     @Test
+    fun clickPassesTheFirstFlagThrough() = runTest {
+        val tool = UiClickTool(automation)
+        tool.execute(args(tool, "query" to "Send", "first" to true), approved = false)
+        assertEquals(listOf("click:Send:false:first"), automation.calls)
+    }
+
+    @Test
     fun clickPassesTheApprovalFlagThroughUnchanged() = runTest {
         val tool = UiClickTool(automation)
         tool.execute(args(tool, "query" to "Settings"), approved = false)
@@ -57,7 +64,7 @@ class AccessibilityAgentToolsTest {
     @Test
     fun clickDeclaresItsQueryAsATargetAndDescribesItself() {
         val tool = UiClickTool(automation)
-        assertTrue((tool.spec.parameters.single() as com.personal.edgeagent.tools.registry.ToolParam.Text).isTarget)
+        assertTrue((tool.spec.parameters.first() as com.personal.edgeagent.tools.registry.ToolParam.Text).isTarget)
         assertEquals(
             "Click \"Send\" in the app that is currently open",
             tool.summarize(args(tool, "query" to "Send")),

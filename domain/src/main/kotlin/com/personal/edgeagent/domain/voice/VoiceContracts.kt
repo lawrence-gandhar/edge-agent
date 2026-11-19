@@ -46,6 +46,9 @@ sealed interface SpeechEvent {
 /** Speech to text, on the device. Cancelling the collector stops recognition. */
 fun interface SpeechToText {
     fun transcribe(audio: Flow<ShortArray>, format: PcmFormat): Flow<SpeechEvent>
+
+    /** Gets ready before listening starts (loads a model), so the wait is not counted as silence. Default: nothing. */
+    suspend fun prepare() {}
 }
 
 /** Text to speech, on the device. Chunks arrive as they are produced so playback can start early. */

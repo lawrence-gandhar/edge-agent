@@ -8,8 +8,13 @@ import com.personal.edgeagent.core.common.failure
 import com.personal.edgeagent.domain.tools.AccessibilityGateway
 import com.personal.edgeagent.domain.tools.UiNode
 import com.personal.edgeagent.domain.tools.UiSnapshot
+import kotlinx.coroutines.delay
 
 private const val MAX_LISTED_CANDIDATES = 5
+
+// An approval is decided on this app's own screen; the target app comes back to the front a moment later.
+private const val OWN_APP_WAIT_MILLIS = 8_000L
+private const val OWN_APP_POLL_MILLIS = 500L
 
 /** Shared plumbing for every accessibility tool: connection check, own-app guard, and unambiguous lookup. */
 internal class ScreenTargets(
@@ -25,21 +30,36 @@ internal class ScreenTargets(
         return block(gateway)
     }
 
-    suspend fun snapshot(gateway: AccessibilityGateway): AppResult<UiSnapshot> =
-        gateway.snapshot().andThen { snapshot ->
-            if (snapshot.packageName == ownPackage) {
-                failure(AppError.Blocked("Agents may not read or operate this app's own screens"))
-            } else {
-                AppResult.Success(snapshot)
+    /** Never a snapshot of this app's own screen: waits a few seconds for another app to come forward, then refuses. */
+    suspend fun snapshot(gateway: AccessibilityGateway): AppResult<UiSnapshot> {
+        var waited = 0L
+        while (true) {
+            val result = gateway.snapshot()
+            if (result !is AppResult.Success || result.value.packageName != ownPackage) return result
+            if (waited >= OWN_APP_WAIT_MILLIS) {
+                return failure(AppError.Blocked("Agents may not read or operate this app's own screens"))
             }
+            delay(OWN_APP_POLL_MILLIS)
+            waited += OWN_APP_POLL_MILLIS
         }
+    }
 
-    suspend fun find(gateway: AccessibilityGateway, query: String, accept: (UiNode) -> Boolean): AppResult<UiNode> =
-        snapshot(gateway).andThen { snapshot -> toNode(matcher.match(snapshot.nodes, query, accept), query) }
+    suspend fun find(
+        gateway: AccessibilityGateway,
+        query: String,
+        first: Boolean = false,
+        accept: (UiNode) -> Boolean,
+    ): AppResult<UiNode> =
+        snapshot(gateway).andThen { snapshot -> toNode(matcher.match(snapshot.nodes, query, accept), query, first) }
 
-    private fun toNode(result: MatchResult, query: String): AppResult<UiNode> = when (result) {
+    private fun toNode(result: MatchResult, query: String, first: Boolean): AppResult<UiNode> = when (result) {
         is MatchResult.Unique -> AppResult.Success(result.node)
-        is MatchResult.Ambiguous -> failure(AppError.InvalidArgument(ambiguityMessage(query, result.candidates)))
+        is MatchResult.Ambiguous ->
+            if (first) {
+                AppResult.Success(result.candidates.first())
+            } else {
+                failure(AppError.InvalidArgument(ambiguityMessage(query, result.candidates)))
+            }
         MatchResult.NotFound -> failure(AppError.Unavailable("No matching element for '$query'"))
     }
 

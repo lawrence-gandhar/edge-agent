@@ -3,7 +3,9 @@ package com.personal.edgeagent
 import android.app.Application
 import androidx.work.Configuration
 import com.personal.edgeagent.ai.runtime.ModelResourceGuard
+import com.personal.edgeagent.voice.BundledVoiceModels
 import com.personal.edgeagent.voice.runtime.VoiceResourceGuard
+import com.personal.edgeagent.appupdate.UpdateScheduling
 import com.personal.edgeagent.background.AgentWorkerFactory
 import com.personal.edgeagent.background.BackgroundEntryPoint
 import com.personal.edgeagent.background.BootRecoverySwitch
@@ -64,6 +66,12 @@ class AgentApplication : Application(), Configuration.Provider {
     lateinit var settings: Lazy<SettingsRepository>
 
     @Inject
+    lateinit var updateScheduling: Lazy<UpdateScheduling>
+
+    @Inject
+    lateinit var bundledVoice: Lazy<BundledVoiceModels>
+
+    @Inject
     @ApplicationScope
     lateinit var scope: CoroutineScope
 
@@ -88,6 +96,7 @@ class AgentApplication : Application(), Configuration.Provider {
             voiceGuard.get()
             foreground.get().start()
             followBootRecoverySetting()
+            followUpdateCheckSetting()
             scheduling.get().scheduleRetention()
             approvals.get().expireAllPending()
             liveState.get().rebuildFromPersistence()
@@ -95,6 +104,15 @@ class AgentApplication : Application(), Configuration.Provider {
             BuiltInWorkflows.all.filter { workflows.get().find(it.id) == null }.forEach { workflows.get().save(it) }
             recovery.get().recover()
             memory.get().applyRetention()
+            bundledVoice.get().install()
+        }
+    }
+
+    /** The daily update check is scheduled only while the person has it on and has agreed to the host (ADR-051). */
+    private fun followUpdateCheckSetting() {
+        scope.launch {
+            settings.get().settings.map { it.update.checkDaily && it.update.isConsented }.distinctUntilChanged()
+                .collect { updateScheduling.get().apply(it) }
         }
     }
 

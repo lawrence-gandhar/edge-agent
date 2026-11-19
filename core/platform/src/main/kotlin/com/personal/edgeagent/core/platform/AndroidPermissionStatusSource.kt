@@ -23,7 +23,12 @@ class AndroidPermissionStatusSource(private val context: Context) : PermissionSt
         AppPermission.ACCESSIBILITY -> accessibilityEnabled()
         AppPermission.NOTIFICATION_ACCESS -> notificationListenerEnabled()
         AppPermission.RECORD_AUDIO -> microphoneAllowed()
+        AppPermission.READ_CONTACTS -> contactsAllowed()
     }
+
+    private fun contactsAllowed(): Boolean =
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
+            PackageManager.PERMISSION_GRANTED
 
     private fun microphoneAllowed(): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==

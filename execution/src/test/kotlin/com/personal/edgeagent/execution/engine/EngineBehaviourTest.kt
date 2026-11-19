@@ -136,6 +136,28 @@ class EngineBehaviourTest {
     }
 
     @Test
+    fun aStepThatRunsAfterAnotherWaitsForItAndStillRunsWhenItFailed() = runTest {
+        val fx = fixture()
+        val first = node("first", "fail", "message" to "scripted failure", "delayMillis" to 1_000)
+        val turn = PlanNode("turn", "fast", runsAfter = setOf("first"))
+        val needs = node("needs", "fast", after = setOf("first"))
+        val result = fx.engine.run(ExecutionPlan("turns", listOf(turn, first, needs)))
+        assertEquals(NodeStatus.FAILED, result.nodes.getValue("first").status)
+        assertEquals(NodeStatus.SUCCEEDED, result.nodes.getValue("turn").status)
+        assertEquals(NodeStatus.SKIPPED, result.nodes.getValue("needs").status)
+        // It took its turn only after the first had finished (the failing agent takes a second).
+        assertTrue(fx.probe.intervals.getValue("turn").startMillis >= 1_000)
+    }
+
+    @Test
+    fun aTurnTakingCycleIsRefusedLikeAnyOther() = runTest {
+        val loop = listOf(PlanNode("a", "fast", runsAfter = setOf("b")), PlanNode("b", "fast", runsAfter = setOf("a")))
+        val verdict = fixture().engine.run(ExecutionPlan("loop", loop))
+        assertEquals(PlanStatus.INVALID, verdict.status)
+        assertTrue(verdict.message!!.contains("cycle"))
+    }
+
+    @Test
     fun thePlanTimeoutStopsEverythingAndMarksWhatWasCutShort() = runTest {
         val fx = fixture()
         val limits = ExecutionLimits(planTimeoutMillis = 1_000)

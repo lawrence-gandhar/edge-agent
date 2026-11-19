@@ -11,6 +11,8 @@ import com.personal.edgeagent.core.testing.aNode
 import com.personal.edgeagent.core.testing.aSnapshot
 import com.personal.edgeagent.domain.tools.AccessibilityGateway
 import com.personal.edgeagent.domain.tools.GlobalAction
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -59,6 +61,18 @@ class AccessibilityAutomationToolsTest {
     }
 
     @Test
+    fun aClickWaitsForTheOtherAppToComeForwardAfterAnApproval() = runTest {
+        screen(aNode(text = "Approve", clickable = true), pkg = "com.personal.edgeagent")
+        val comesForward = launch {
+            delay(2_000)
+            screen(aNode(0, text = "Compose", clickable = true), pkg = "com.google.android.apps.messaging")
+        }
+        assertTrue(tools.click("Compose").getOrNull() != null)
+        comesForward.join()
+        assertEquals(listOf(0), gateway.clicked.map { it.index })
+    }
+
+    @Test
     fun clickPerformsOnUniqueClickableTarget() = runTest {
         screen(aNode(0, text = "Network & internet", clickable = true), aNode(1, text = "Battery", clickable = true))
         assertTrue(tools.click("network").getOrNull() != null)
@@ -72,6 +86,34 @@ class AccessibilityAutomationToolsTest {
         assertTrue(error is AppError.InvalidArgument)
         assertTrue(error!!.message.contains("ambiguous"))
         assertTrue(gateway.clicked.isEmpty())
+    }
+
+    @Test
+    fun clickWithFirstTapsTheFirstOfSeveralMatches() = runTest {
+        screen(aNode(0, text = "OK", clickable = true), aNode(1, text = "OK", clickable = true))
+        assertTrue(tools.click("OK", first = true).getOrNull() != null)
+        assertEquals(listOf(0), gateway.clicked.map { it.index })
+    }
+
+    @Test
+    fun clickWithAvoidSkipsAControlThatMentionsIt() = runTest {
+        screen(
+            aNode(0, text = "Sponsored - Learn AI - play video", clickable = true),
+            aNode(1, text = "Shape of You - play video", clickable = true),
+        )
+        assertTrue(tools.click("play video", first = true, avoid = "Sponsored").getOrNull() != null)
+        assertEquals(listOf(1), gateway.clicked.map { it.index })
+    }
+
+    @Test
+    fun clickWithWholeWordIgnoresControlsThatOnlyContainTheLetters() = runTest {
+        screen(
+            aNode(0, desc = "Display settings", clickable = true),
+            aNode(1, desc = "Save to playlist", clickable = true),
+            aNode(2, desc = "Play KOI FARIYAAD", clickable = true),
+        )
+        assertTrue(tools.click("Play", first = true, wholeWord = true).getOrNull() != null)
+        assertEquals(listOf(2), gateway.clicked.map { it.index })
     }
 
     @Test

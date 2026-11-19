@@ -6,6 +6,7 @@
 | Concern | Mechanism |
 |---|---|
 | No app network I/O by default | **Changed by ADR-050 (Phase 17):** the app declares `INTERNET` for the optional "My server" mode. Network code exists only in `:remote:ollama` (Konsist `RemoteArchitectureTest`); nothing connects until the person switches to My server and agrees; the Dashboard chip and the Privacy Dashboard show which mode is active. `verify-manifest.ps1` still forbids `SEND_SMS` and `QUERY_ALL_PACKAGES` |
+| App updates (optional) | **Added by ADR-051 (Phase 18):** the app can look for a newer version of itself, but only at an HTTPS (or private-network http) address the person entered and agreed to; nothing is requested before that. Network code is in `:update` (Konsist `RemoteArchitectureTest`); the request only reads `version.json` and sends nothing about the person or the phone; redirects are refused; the APK is installed only if its checksum, package name and signing key match. The daily check is off until the person turns it on; the Privacy Dashboard names the update host |
 | No third-party cloud inference | Providers are LiteRT-LM (local file), Gemini Nano (AICore, on-device) and, only in My server mode, the person's own Ollama; one mode at a time, no fallback |
 | No telemetry | No analytics/crash SDKs; Gradle dependency check `forbiddenDependencies` list (Firebase, Crashlytics, etc.) |
 | No remote config | DataStore only |

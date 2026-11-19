@@ -6,6 +6,7 @@ import com.personal.edgeagent.core.common.AppError
 import com.personal.edgeagent.core.common.AppResult
 import com.personal.edgeagent.core.testing.FakeApprovalResolver
 import com.personal.edgeagent.core.testing.FakeTimeProvider
+import com.personal.edgeagent.core.testing.InMemoryStandingApprovals
 import com.personal.edgeagent.core.testing.MainDispatcherRule
 import com.personal.edgeagent.domain.security.ApprovalDecision
 import com.personal.edgeagent.domain.security.ApprovalId
@@ -53,7 +54,9 @@ class ApprovalsTest {
     private val audit = MutableStateFlow(emptyList<AuditEntry>())
     private val time = FakeTimeProvider()
 
-    private fun viewModel() = ApprovalViewModel(resolver, AuditHistory { audit }, time)
+    private val standing = InMemoryStandingApprovals()
+
+    private fun viewModel() = ApprovalViewModel(resolver, AuditHistory { audit }, time, standing)
 
     @Test
     fun countdownShowsMinutesAndSecondsThenExpired() {
@@ -86,6 +89,27 @@ class ApprovalsTest {
             cancelAndIgnoreRemainingEvents()
         }
         assertTrue(resolver.sweeps >= 1)
+    }
+
+    @Test
+    fun approveAlwaysApprovesAndRemembersTheKind() = runTest(mainRule.dispatcher) {
+        val viewModel = viewModel()
+        viewModel.approveAlways(anApprovalRequest())
+        assertEquals(listOf(Triple(ApprovalId("r1"), "nonce-r1", ApprovalDecision.APPROVE)), resolver.resolved)
+        assertTrue(standing.covers("notifications.reply", "{}"))
+        viewModel.forget("notifications.reply")
+        assertFalse(standing.covers("notifications.reply", "{}"))
+    }
+
+    @Test
+    fun aKindThatCanNeverBeRememberedIsApprovedOnceAndSaysSo() = runTest(mainRule.dispatcher) {
+        val viewModel = ApprovalViewModel(resolver, AuditHistory { audit }, time, InMemoryStandingApprovals(false))
+        viewModel.approveAlways(anApprovalRequest())
+        assertEquals(1, resolver.resolved.size)
+        viewModel.state.test {
+            assertTrue(awaitUntil { it.message != null }.message!!.contains("never be remembered"))
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test

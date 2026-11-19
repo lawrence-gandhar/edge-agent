@@ -1,9 +1,11 @@
 package com.personal.edgeagent.tools.systemcontrol
 
 import com.personal.edgeagent.core.common.AppError
+import com.personal.edgeagent.core.common.AppResult
 import com.personal.edgeagent.core.common.errorOrNull
 import com.personal.edgeagent.core.common.failure
 import com.personal.edgeagent.core.common.getOrNull
+import com.personal.edgeagent.core.testing.FakeBrightnessControl
 import com.personal.edgeagent.core.testing.FakeDeviceStatusSource
 import com.personal.edgeagent.core.testing.FakeSettingsOpener
 import com.personal.edgeagent.core.testing.FakeTorchControl
@@ -28,7 +30,23 @@ class SystemControlToolsTest {
     private val volume = FakeVolumeControl(VolumeStream.entries.associateWith { VolumeRange(0, 10) })
     private val torch = FakeTorchControl()
     private val settings = FakeSettingsOpener()
-    private val tools = SystemControlTools(statusSource, volume, torch, settings)
+    private val brightness = FakeBrightnessControl()
+    private val tools = SystemControlTools(statusSource, volume, torch, settings, brightness)
+
+    @Test
+    fun brightnessIsSetInPercentAndRefusedOutsideTheRange() = runTest {
+        assertTrue(tools.setBrightness(70) is AppResult.Success)
+        assertEquals(listOf(70), brightness.calls)
+        assertTrue(tools.setBrightness(101) is AppResult.Failure)
+        assertEquals("a refused level never reaches the control", listOf(70), brightness.calls)
+    }
+
+    @Test
+    fun aMissingBrightnessPermissionIsReportedNotHidden() = runTest {
+        brightness.result = failure(AppError.PermissionRequired("Allow Modify system settings"))
+        val error = tools.setBrightness(50).errorOrNull()
+        assertTrue(error is AppError.PermissionRequired)
+    }
 
     @Test
     fun deviceStatusJsonHasEveryRequiredField() = runTest {

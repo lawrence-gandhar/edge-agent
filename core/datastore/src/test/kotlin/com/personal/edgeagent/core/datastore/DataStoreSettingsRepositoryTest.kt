@@ -58,12 +58,12 @@ class DataStoreSettingsRepositoryTest {
         val repo = repository(folder.newFile("v.preferences_pb").also { it.delete() })
         val defaults = repo.settings.first()
         assertEquals("spoken replies are on by default", true, defaults.speakReplies)
-        assertEquals("a spoken request waits for the person by default", false, defaults.runSpokenRequests)
+        assertEquals("a spoken request runs at once by default", true, defaults.runSpokenRequests)
         assertEquals(AppSettings.DEFAULT_SPEED, defaults.speechSpeedPercent)
-        repo.update { it.copy(speakReplies = false, runSpokenRequests = true, speechSpeedPercent = 120) }
+        repo.update { it.copy(speakReplies = false, runSpokenRequests = false, speechSpeedPercent = 120) }
         val stored = repo.settings.first()
         assertEquals(false, stored.speakReplies)
-        assertEquals(true, stored.runSpokenRequests)
+        assertEquals(false, stored.runSpokenRequests)
         assertEquals(120, stored.speechSpeedPercent)
     }
 

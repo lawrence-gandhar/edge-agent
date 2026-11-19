@@ -9,6 +9,12 @@ data class PlanNode(
     val nodeId: String,
     val agentId: String,
     val dependsOn: Set<String> = emptySet(),
+    /**
+     * Steps this one waits for but does not need: it starts once they have finished, whatever their outcome, and
+     * receives none of their output. For work that must take turns on one shared thing (one Messages screen) where a
+     * failure of one turn should not cancel the others.
+     */
+    val runsAfter: Set<String> = emptySet(),
     val priority: Int = 0,
     val timeoutMillis: Long = DEFAULT_NODE_TIMEOUT_MILLIS,
     val retry: RetryPolicy = RetryPolicy.None,

@@ -1,8 +1,12 @@
 package com.personal.edgeagent.presentation.settings
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -21,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.personal.edgeagent.domain.inference.ConnectionReport
 import com.personal.edgeagent.domain.inference.RemoteInferenceSettings
 import com.personal.edgeagent.domain.inference.addressWarning
+import com.personal.edgeagent.domain.inference.hostOf
 import com.personal.edgeagent.presentation.components.SectionCard
 
 const val REMOTE_CARD_TITLE = "My server (optional)"
@@ -62,10 +67,12 @@ fun RemoteInferenceCard(
             Field("Ollama address", draft.baseUrl, addressWarning(draft.baseUrl)) {
                 draft = draft.copy(baseUrl = it)
             }
+            RecentAddresses(draft.recentAddresses) { draft = draft.copy(baseUrl = it) }
             Field("Language model", draft.model) { draft = draft.copy(model = it) }
             Field("Speech server address (optional)", draft.speechBaseUrl, speechWarning(draft.speechBaseUrl)) {
                 draft = draft.copy(speechBaseUrl = it)
             }
+            RecentAddresses(draft.recentAddresses) { draft = draft.copy(speechBaseUrl = it) }
             Field("Speech-to-text model", draft.sttModel) { draft = draft.copy(sttModel = it) }
             Field("Text-to-speech model", draft.ttsModel) { draft = draft.copy(ttsModel = it) }
             Field("Voice", draft.ttsVoice) { draft = draft.copy(ttsVoice = it) }
@@ -76,6 +83,15 @@ fun RemoteInferenceCard(
             Text(if (testing) "Testing..." else SAVE_AND_TEST_LABEL)
         }
         report?.let { ReportText(it) }
+    }
+}
+
+/** One-tap choices from the addresses saved before; typing a new address in the field above still works. */
+@Composable
+internal fun RecentAddresses(recent: List<String>, onPick: (String) -> Unit) {
+    if (recent.isEmpty()) return
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        recent.forEach { AssistChip(onClick = { onPick(it) }, label = { Text(hostOf(it)) }) }
     }
 }
 

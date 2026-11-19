@@ -29,10 +29,10 @@ class DagValidator(private val catalog: AgentCatalog, private val capabilities: 
     }
 
     private fun nodeProblem(node: PlanNode, ids: Set<String>): String? {
-        val unknown = node.dependsOn.firstOrNull { it !in ids }
+        val unknown = (node.dependsOn + node.runsAfter).firstOrNull { it !in ids }
         return when {
             unknown != null -> "Node '${node.nodeId}' depends on unknown node '$unknown'"
-            node.nodeId in node.dependsOn -> "Node '${node.nodeId}' depends on itself"
+            node.nodeId in node.dependsOn + node.runsAfter -> "Node '${node.nodeId}' depends on itself"
             catalog.find(node.agentId) == null -> "Node '${node.nodeId}' uses unknown agent '${node.agentId}'"
             else -> guardProblem(node)
         }
@@ -54,7 +54,8 @@ class DagValidator(private val catalog: AgentCatalog, private val capabilities: 
 
     /** Kahn's algorithm: whatever cannot be taken off the graph is part of a cycle. */
     private fun cycleProblem(plan: ExecutionPlan): String? {
-        val remaining = plan.nodes.associate { it.nodeId to it.dependsOn.toMutableSet() }.toMutableMap()
+        val remaining = plan.nodes.associate { it.nodeId to (it.dependsOn + it.runsAfter).toMutableSet() }
+            .toMutableMap()
         while (remaining.isNotEmpty()) {
             val free = remaining.filterValues { it.isEmpty() }.keys.toSet()
             if (free.isEmpty()) return "The plan has a cycle among ${remaining.keys.sorted()}"

@@ -61,7 +61,18 @@ interface AccessibilityGateway {
  */
 interface AccessibilityAutomation {
     suspend fun readScreen(): AppResult<String>
-    suspend fun click(query: String, approved: Boolean = false): AppResult<Unit>
+    /**
+     * With [first] a query that matches several controls taps the first one instead of failing as ambiguous. [avoid]
+     * names text a control must not contain (for example "Sponsored"), so an ad is never the one tapped. With
+     * [wholeWord] only a control whose text or description has [query] as a whole word is considered.
+     */
+    suspend fun click(
+        query: String,
+        approved: Boolean = false,
+        first: Boolean = false,
+        avoid: String? = null,
+        wholeWord: Boolean = false,
+    ): AppResult<Unit>
     suspend fun typeText(query: String, text: String): AppResult<Unit>
     suspend fun globalAction(name: String): AppResult<Unit>
 }

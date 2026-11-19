@@ -18,6 +18,7 @@ import com.personal.edgeagent.domain.security.AuditStore
 import com.personal.edgeagent.domain.security.JournalCall
 import com.personal.edgeagent.domain.security.JournalStatus
 import com.personal.edgeagent.domain.security.RiskLevel
+import com.personal.edgeagent.domain.security.StandingApprovals
 import com.personal.edgeagent.domain.security.StoredApproval
 import com.personal.edgeagent.domain.security.ToolJournal
 import com.personal.edgeagent.core.common.AppError
@@ -200,5 +201,22 @@ class FakeApprovalResolver(
 
     override suspend fun sweepExpired() {
         sweeps++
+    }
+}
+
+/** Remembers the (tool) it is told to, so a screen test can see "always allow" without the real registry. */
+class InMemoryStandingApprovals(private val canRemember: Boolean = true) : StandingApprovals {
+    private val keys = MutableStateFlow<Set<String>>(emptySet())
+    override val remembered: Flow<List<String>> = keys.map { it.sorted() }
+
+    override suspend fun covers(toolName: String, argsJson: String) = toolName in keys.value
+
+    override suspend fun remember(toolName: String, argsJson: String): Boolean {
+        if (canRemember) keys.value += toolName
+        return canRemember
+    }
+
+    override suspend fun forget(key: String) {
+        keys.value -= key
     }
 }

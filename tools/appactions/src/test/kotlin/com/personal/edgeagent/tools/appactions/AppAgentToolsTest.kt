@@ -76,8 +76,24 @@ class AppAgentToolsTest {
     }
 
     @Test
-    fun theModuleContributesAllFourTools() {
+    fun theCameraToolTakesNoArgumentsAndOpensTheCamera() = runTest {
+        val tool = CameraOpenTool(apps)
+        assertTrue(tool.spec.parameters.isEmpty())
+        assertTrue(tool.execute(args(tool), approved = false) is ToolResult.Success)
+        assertEquals(listOf("camera"), apps.calls)
+    }
+
+    @Test
+    fun youtubeSearchHandsTheSongToTheApp() = runTest {
+        val tool = YoutubeSearchTool(apps)
+        tool.execute(args(tool, "query" to "shape of you"), approved = true)
+        assertEquals(listOf("youtube:shape of you:true"), apps.calls)
+    }
+
+    @Test
+    fun theModuleContributesAllSixTools() {
         val names = AppToolsModule.tools(apps).map { it.name }.toSet()
-        assertEquals(setOf("app.open", "sms.draft", "alarm.set", "web.search"), names)
+        val expected = setOf("app.open", "sms.draft", "alarm.set", "camera.open", "web.search", "youtube.search")
+        assertEquals(expected, names)
     }
 }

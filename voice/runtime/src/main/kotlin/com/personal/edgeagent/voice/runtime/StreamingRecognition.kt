@@ -49,6 +49,9 @@ class StreamingSpeechToText(
     private val recognizer: IdleResource<StreamingRecognizer>,
     private val dispatcher: CoroutineDispatcher,
 ) : SpeechToText {
+    /** Loads the model now and keeps it for the idle period, so a session's no-speech clock never times a load. */
+    override suspend fun prepare() = recognizer.use { }
+
     override fun transcribe(audio: Flow<ShortArray>, format: PcmFormat): Flow<SpeechEvent> = flow {
         recognizer.use { engine ->
             engine.createStream().use { stream ->

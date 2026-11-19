@@ -18,6 +18,8 @@ object AppToolsModule {
         AppOpenTool(apps),
         SmsDraftTool(apps),
         AlarmSetTool(apps),
+        CameraOpenTool(apps),
         WebSearchTool(apps),
+        YoutubeSearchTool(apps),
     )
 }

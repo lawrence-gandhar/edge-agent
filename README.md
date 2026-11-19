@@ -1,6 +1,7 @@
 # Personal Android Edge AI Operating Platform
 
-A local-first Android application. It interprets natural-language instructions, plans tasks, and runs multiple logical AI agents (in parallel, chained, or as hybrid DAGs) against native Android capabilities. All of this runs **entirely on the device**.
+
+
 
 > **Status:** All phases (0 to 10) are approved; the application is complete. Physical-device validation is still pending (see KNOWN_LIMITATIONS.md).
 > See [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).

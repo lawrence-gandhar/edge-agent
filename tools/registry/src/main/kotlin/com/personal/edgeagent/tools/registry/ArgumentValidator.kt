@@ -15,6 +15,7 @@ class ValidatedArgs internal constructor(private val values: Map<String, Any?>) 
     fun int(name: String): Int = values.getValue(name) as Int
     fun intOrNull(name: String): Int? = values[name] as Int?
     fun boolean(name: String): Boolean = values.getValue(name) as Boolean
+    fun booleanOrNull(name: String): Boolean? = values[name] as Boolean?
     fun toMap(): Map<String, Any?> = values
 }
 

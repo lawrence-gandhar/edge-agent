@@ -25,6 +25,14 @@ class InferenceModeTest {
     }
 
     @Test
+    fun `recent addresses put the newest first, skip blanks, merge repeats and stop at ten`() {
+        assertEquals(listOf("https://b", "https://a"), listOf("https://a").withRecent("https://b", " "))
+        assertEquals(listOf("https://a", "https://b"), listOf("https://a", "https://b").withRecent("https://a"))
+        val full = (1..10).map { "https://old$it" }
+        assertEquals(listOf("https://new") + full.take(9), full.withRecent("https://new"))
+    }
+
+    @Test
     fun `host is read from an address`() {
         assertEquals("10.0.2.2:11434", hostOf("http://10.0.2.2:11434/api"))
         assertEquals("example.com", hostOf(" https://example.com "))

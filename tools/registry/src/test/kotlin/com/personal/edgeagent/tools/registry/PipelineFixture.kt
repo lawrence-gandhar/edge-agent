@@ -7,6 +7,7 @@ import com.personal.edgeagent.core.security.RiskClassifier
 import com.personal.edgeagent.core.testing.FakeApprovalAnnouncer
 import com.personal.edgeagent.core.testing.FakeCapabilityManager
 import com.personal.edgeagent.core.testing.FakeIdGenerator
+import com.personal.edgeagent.core.testing.FakeSettingsRepository
 import com.personal.edgeagent.core.testing.FakeStructuredLogger
 import com.personal.edgeagent.core.testing.FakeTimeProvider
 import com.personal.edgeagent.core.testing.InMemoryApprovalStore
@@ -66,9 +67,12 @@ class PipelineFixture(
     val approvals = ApprovalManager(
         approvalStore, ApprovalSealer(testFieldCipher(), time, ids), time, ids, FakeApprovalAnnouncer(),
     )
-    private val approvalGate = ApprovalGate(approvals)
+    private val registry = ToolRegistry(listOf(tool))
+    val settings = FakeSettingsRepository()
+    val standing = SettingsStandingApprovals(registry, settings)
+    private val approvalGate = ApprovalGate(approvals, standing)
     private val gate = ToolGate(
-        ToolRegistry(listOf(tool)), ArgumentValidator(), PermissionChecker(FakeCapabilityManager(capabilities)),
+        registry, ArgumentValidator(), PermissionChecker(FakeCapabilityManager(capabilities)),
         RiskClassifier(), policy,
     )
     val executor = ToolExecutor(

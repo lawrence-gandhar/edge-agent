@@ -10,6 +10,7 @@ import com.personal.edgeagent.domain.NetworkPolicy
 import com.personal.edgeagent.domain.SettingsRepository
 import com.personal.edgeagent.domain.tools.ActivityLauncher
 import com.personal.edgeagent.domain.tools.AppActions
+import com.personal.edgeagent.domain.tools.ContactLookup
 import com.personal.edgeagent.domain.tools.LaunchRequest
 import com.personal.edgeagent.domain.tools.LaunchableApps
 import kotlinx.coroutines.flow.first
@@ -23,6 +24,7 @@ class AppActionExecutor(
     private val apps: LaunchableApps,
     private val launcher: ActivityLauncher,
     private val settings: SettingsRepository,
+    private val contacts: ContactLookup,
     private val resolver: AppResolver = AppResolver(),
 ) : AppActions {
     override suspend fun launchApp(packageNameOrName: String): AppResult<String> =
@@ -30,25 +32,31 @@ class AppActionExecutor(
             launcher.launch(LaunchRequest.OpenApp(app.packageName)).map { app.packageName }
         }
 
-    override suspend fun draftMessage(phoneNumber: String, message: String): AppResult<Unit> =
-        validate(ActionInputValidator.phoneNumber(phoneNumber), ActionInputValidator.message(message))
-            ?: launcher.launch(LaunchRequest.ComposeMessage(phoneNumber.trim(), message))
+    override suspend fun draftMessage(recipient: String, message: String): AppResult<Unit> =
+        validate(ActionInputValidator.message(message))
+            ?: numberFor(contacts, recipient).andThen { launcher.launch(LaunchRequest.ComposeMessage(it, message)) }
 
     override suspend fun createAlarm(hour: Int, minute: Int, label: String): AppResult<Unit> =
         validate(ActionInputValidator.alarm(hour, minute, label))
             ?: launcher.launch(LaunchRequest.SetAlarm(hour, minute, label))
+
+    override suspend fun openCamera(): AppResult<Unit> = launcher.launch(LaunchRequest.OpenCamera)
 
     override suspend fun search(query: String, approved: Boolean): AppResult<Unit> =
         validate(ActionInputValidator.searchQuery(query)) ?: gatedBySearchPolicy(approved) {
             launcher.launch(LaunchRequest.WebSearch(query.trim()))
         }
 
+    // Opens another app on the song; this app makes no network request, so the web search policy does not apply.
+    override suspend fun searchYoutube(query: String, approved: Boolean): AppResult<Unit> =
+        validate(ActionInputValidator.searchQuery(query)) ?: launcher.launch(LaunchRequest.YoutubeSearch(query.trim()))
+
     // --- Spec signatures (Boolean) ---
 
     suspend fun openApp(packageNameOrName: String): Boolean = launchApp(packageNameOrName).isSuccess
 
-    suspend fun draftSmsOrMessage(phoneNumber: String, message: String): Boolean =
-        draftMessage(phoneNumber, message).isSuccess
+    suspend fun draftSmsOrMessage(recipient: String, message: String): Boolean =
+        draftMessage(recipient, message).isSuccess
 
     suspend fun setAlarm(hour: Int, minute: Int, label: String): Boolean = createAlarm(hour, minute, label).isSuccess
 
@@ -66,3 +74,11 @@ class AppActionExecutor(
 /** First validation error as a failure, or null when every argument is valid. */
 private fun validate(vararg errors: AppError?): AppResult.Failure? =
     errors.firstNotNullOfOrNull { it }?.let { failure(it) }
+
+/** A phone number is used as it is; anything else is a contact name, looked up in the contacts list. */
+private fun numberFor(contacts: ContactLookup, recipient: String): AppResult<String> =
+    if (ActionInputValidator.phoneNumber(recipient) == null) {
+        AppResult.Success(recipient.trim())
+    } else {
+        contacts.find(recipient.trim()).andThen { ContactPicker.pick(recipient, it) }
+    }

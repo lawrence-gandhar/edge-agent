@@ -57,8 +57,10 @@ class AndroidAudioSource(private val dispatchers: DispatcherProvider) : AudioSou
     private fun openRecorder(rate: Int, frameSamples: Int): AudioRecord {
         val minimum = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         val bytes = maxOf(minimum, frameSamples * BYTES_PER_SAMPLE * BUFFER_FRAMES)
+        // MIC, not VOICE_RECOGNITION: on a realme (Unisoc) phone the latter arrives with almost nothing above 1 kHz
+        // and the speech model hears no words; the plain microphone decodes the same sentence correctly.
         val record = AudioRecord(
-            MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO,
+            MediaRecorder.AudioSource.MIC, rate, AudioFormat.CHANNEL_IN_MONO,
             AudioFormat.ENCODING_PCM_16BIT, bytes,
         )
         if (record.state != AudioRecord.STATE_INITIALIZED) {

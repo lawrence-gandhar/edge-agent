@@ -8,6 +8,7 @@ Parallel, sequential and hybrid execution are all **one DAG executor**. The mode
 - Parallel = nodes with no edges between them
 - Sequential chain = a linear path A→B→C
 - Hybrid = any DAG
+- Turn taking = `runsAfter` edges (Phase 20): a node starts once the nodes it names have *finished*, whatever their outcome, and gets none of their output. `dependsOn` still means "needs it, and is skipped if it failed". Use `runsAfter` when steps share one thing (the single Messages screen) and one failure must not cancel the others. Validated like `dependsOn` (unknown ids, self reference, cycles).
 
 ```kotlin
 data class ExecutionPlan(val id: PlanId, val nodes: List<PlanNode>, val limits: ExecutionLimits)

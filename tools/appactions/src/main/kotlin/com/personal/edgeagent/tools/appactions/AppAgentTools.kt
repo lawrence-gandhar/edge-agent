@@ -43,7 +43,7 @@ class SmsDraftTool(private val apps: AppActions) : AgentTool {
     override val description = "Open the messaging app with a draft message. The message is never sent automatically."
     override val spec = ToolSpec(
         parameters = listOf(
-            ToolParam.Text("phoneNumber", "Recipient phone number", maxLength = MAX_PHONE),
+            ToolParam.Text("phoneNumber", "Recipient phone number or contact name", maxLength = MAX_PHONE),
             ToolParam.Text("message", "Message text", maxLength = MAX_MESSAGE),
         ),
         baseRisk = RiskLevel.HIGH,
@@ -82,6 +82,43 @@ class AlarmSetTool(private val apps: AppActions) : AgentTool {
         ToolResultMapper.fromUnit(
             apps.createAlarm(arguments.int("hour"), arguments.int("minute"), arguments.stringOrNull("label").orEmpty()),
         )
+}
+
+/** `camera.open`: opens the camera for a still photo. The person taps the shutter; the camera app saves the photo. */
+class CameraOpenTool(private val apps: AppActions) : AgentTool {
+    override val name = "camera.open"
+    override val description = "Open the camera so the person can take a picture."
+    override val spec = ToolSpec(
+        parameters = emptyList(),
+        baseRisk = RiskLevel.MEDIUM,
+        requiredCapabilities = emptySet(),
+        timeout = STANDARD_TOOL_TIMEOUT,
+        idempotent = true,
+        sideEffect = SideEffect.EXTERNAL_APP,
+    )
+
+    override suspend fun execute(arguments: ValidatedArgs, approved: Boolean): ToolResult =
+        ToolResultMapper.fromUnit(apps.openCamera())
+}
+
+/** `youtube.search`: asks YouTube Music to play a song (its official play-from-search request). */
+class YoutubeSearchTool(private val apps: AppActions) : AgentTool {
+    override val name = "youtube.search"
+    override val description = "Open YouTube Music on a song so it can be played."
+    override val spec = ToolSpec(
+        parameters = listOf(ToolParam.Text("query", "Song or video to search for", maxLength = MAX_QUERY)),
+        baseRisk = RiskLevel.MEDIUM,
+        requiredCapabilities = emptySet(),
+        timeout = STANDARD_TOOL_TIMEOUT,
+        idempotent = true,
+        sideEffect = SideEffect.EXTERNAL_APP,
+    )
+
+    override suspend fun execute(arguments: ValidatedArgs, approved: Boolean): ToolResult =
+        ToolResultMapper.fromUnit(apps.searchYoutube(arguments.string("query"), approved))
+
+    override fun summarize(arguments: ValidatedArgs): String =
+        "Open YouTube Music on ${ToolSummaryFormatter.quoted(arguments.string("query"))}"
 }
 
 /** `web.search`: hands a query to the browser, subject to the person's network policy. */

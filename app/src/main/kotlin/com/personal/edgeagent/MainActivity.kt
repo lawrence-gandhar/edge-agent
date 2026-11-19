@@ -8,7 +8,11 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.lifecycleScope
+import com.personal.edgeagent.appupdate.EXTRA_CHECK_UPDATE
+import com.personal.edgeagent.appupdate.UpdateAnnouncer
 import com.personal.edgeagent.approval.EXTRA_ROUTE
+import kotlinx.coroutines.launch
 import com.personal.edgeagent.domain.voice.VoiceLaunch
 import com.personal.edgeagent.presentation.navigation.AppNavHost
 import com.personal.edgeagent.presentation.navigation.Destination
@@ -16,6 +20,7 @@ import com.personal.edgeagent.background.ForegroundCoordinator
 import com.personal.edgeagent.voice.AppVisibility
 import com.personal.edgeagent.voice.VOICE_ACTIONS
 import com.personal.edgeagent.presentation.navigation.RouteRequest
+import com.personal.edgeagent.presentation.settings.UpdatePromptRoute
 import com.personal.edgeagent.presentation.theme.EdgeAgentTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -29,6 +34,9 @@ class MainActivity : ComponentActivity() {
     lateinit var visibility: AppVisibility
 
     @Inject
+    lateinit var updates: dagger.Lazy<UpdateAnnouncer>
+
+    @Inject
     lateinit var foreground: dagger.Lazy<ForegroundCoordinator>
 
     private var routeRequest by mutableStateOf<RouteRequest?>(null)
@@ -36,9 +44,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) handle(intent)
+        if (savedInstanceState == null) {
+            handle(intent)
+            checkForUpdate(intent)
+        }
         setContent {
-            EdgeAgentTheme { AppNavHost(routeRequest = routeRequest) }
+            EdgeAgentTheme {
+                AppNavHost(routeRequest = routeRequest)
+                UpdatePromptRoute()
+            }
         }
     }
 
@@ -56,6 +70,12 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handle(intent)
+        checkForUpdate(intent)
+    }
+
+    /** Asks about a new version when the app opens (always after a tap on the notification; otherwise only if on). */
+    private fun checkForUpdate(intent: Intent) {
+        lifecycleScope.launch { updates.get().runOnOpen(intent.getBooleanExtra(EXTRA_CHECK_UPDATE, false)) }
     }
 
     /**

@@ -6,6 +6,9 @@ import com.personal.edgeagent.core.security.PolicyEngine
 import com.personal.edgeagent.core.security.RiskClassifier
 import com.personal.edgeagent.domain.DeviceCapabilityManager
 import com.personal.edgeagent.domain.security.ApprovalRequester
+import com.personal.edgeagent.tools.registry.SettingsStandingApprovals
+import com.personal.edgeagent.domain.security.StandingApprovals
+import com.personal.edgeagent.domain.SettingsRepository
 import com.personal.edgeagent.domain.security.AuditStore
 import com.personal.edgeagent.domain.security.ToolJournal
 import com.personal.edgeagent.domain.tools.ToolInvoker
@@ -46,7 +49,13 @@ object RegistryModule {
 
     @Provides
     @Singleton
-    fun approvalGate(approvals: ApprovalRequester): ApprovalGate = ApprovalGate(approvals)
+    fun approvalGate(approvals: ApprovalRequester, standing: StandingApprovals): ApprovalGate =
+        ApprovalGate(approvals, standing)
+
+    @Provides
+    @Singleton
+    fun standingApprovals(registry: ToolRegistry, settings: SettingsRepository): StandingApprovals =
+        SettingsStandingApprovals(registry, settings)
 
     @Provides
     @Singleton

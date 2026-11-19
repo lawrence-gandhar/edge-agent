@@ -53,7 +53,9 @@ internal class PlanParser(private val builder: PlanBuilder) {
     private fun rootOf(reply: String): JsonObject? {
         val inner = reply.substringAfter('{', "").takeIf { it.isNotEmpty() } ?: return null
         val json = "{" + inner.substringBeforeLast('}') + "}"
-        return parseObject(json) ?: parseObject(JsonRepair.balanced("{$inner"))
+        // Drop trailing prose or a closing code fence so the repair can close a reply missing its last brace.
+        val body = inner.substring(0, maxOf(inner.lastIndexOf('}'), inner.lastIndexOf(']')) + 1)
+        return parseObject(json) ?: parseObject(JsonRepair.balanced("{$body"))
     }
 
     private fun parseObject(json: String): JsonObject? =
@@ -116,10 +118,17 @@ class LlmPlanner(
             "(empty unless the step needs the result of an earlier step) and params.\n" +
             "Example request: turn on the flashlight and tell me the battery level\n" +
             "Example reply: $EXAMPLE\n" +
+            TEXTING_RULE +
             "If no agent can do the request, reply {\"nodes\":[]}."
     }
 
     private companion object {
+        // However it is worded ("say", "ask", "tell him"), a text is two steps: draft, then Send.
+        const val TEXTING_RULE = "To text someone, use TWO steps whatever the wording: an apps step with " +
+            "{\"action\":\"sms\",\"phoneNumber\":<the name or number>,\"message\":<the words to send>} and then an " +
+            "automation step that dependsOn it with {\"click\":\"Send\",\"first\":true}. message is only the words " +
+            "to send, without the instruction around them (\"ask can we go to spa\" sends \"can we go to spa\"). " +
+            "Do this for each person, one after the other.\n"
         const val EXAMPLE = "{\"nodes\":[{\"id\":\"n1\",\"agent\":\"device\",\"dependsOn\":[]," +
             "\"params\":{\"action\":\"flashlight\",\"enabled\":true}},{\"id\":\"n2\",\"agent\":\"device\"," +
             "\"dependsOn\":[],\"params\":{\"action\":\"status\"}}]}"

@@ -4,7 +4,9 @@ import com.personal.edgeagent.ai.runtime.ExecutedCall
 import com.personal.edgeagent.ai.runtime.LoopResult
 import com.personal.edgeagent.domain.agent.AgentInput
 import com.personal.edgeagent.domain.agent.AgentOutcome
+import com.personal.edgeagent.domain.agent.text
 import com.personal.edgeagent.domain.agent.textOrNull
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -15,6 +17,10 @@ import kotlinx.serialization.json.put
 private val ACTION_TOOLS = setOf("ui.click", "ui.input", "ui.global_action")
 private const val MAX_SCREEN_CHARS = 3_000
 private const val ONE_ACTION = 1
+private const val TAP_ATTEMPTS = 20
+private const val TAP_WAIT_MILLIS = 2_000L
+private const val SCROLL_AFTER = 2
+private const val NOT_THERE_YET = "No matching element"
 
 /**
  * What the model is shown of a screen: the labels of its controls, one per line, with their ids. The full tree of a
@@ -41,8 +47,39 @@ internal object ScreenDigest {
  */
 class AndroidAutomationAgent(kit: SpecialistKit) : Specialist(kit, AgentDescriptors.automation) {
     override suspend fun execute(input: AgentInput, run: SpecialistRun): AgentOutcome =
-        input.params.textOrNull("goal")?.let { act(it, run) }
+        input.params.textOrNull("click")?.let { tap(it, input.params, run) }
+            ?: input.params.textOrNull("goal")?.let { act(it, run) }
             ?: AgentOutcome.Failure("There is no goal for the screen", retryable = false)
+
+    /**
+     * A fixed tap, no model: the plan names the control. The app that was just opened needs a moment to draw, so a
+     * control that is not there yet is looked for again. Only "not found" repeats; a refusal or a decline ends it.
+     */
+    private suspend fun tap(label: String, params: JsonObject, run: SpecialistRun): AgentOutcome {
+        val first = params.text("first", "false") == "true"
+        val avoid = params.textOrNull("avoid")
+        val wholeWord = params.text("wholeWord", "false") == "true"
+        var result: AgentOutcome = AgentOutcome.Failure("Could not tap '$label'", retryable = false)
+        repeat(TAP_ATTEMPTS) { attempt ->
+            delay(TAP_WAIT_MILLIS)
+            val arguments = mapOf("query" to label, "first" to first, "avoid" to avoid, "wholeWord" to wholeWord)
+            val outcome = run.callTool("ui.click", arguments)
+            result = when (outcome) {
+                is ToolOutcome.Done -> AgentOutcome.Success(tapped(label, outcome))
+                is ToolOutcome.Refused -> outcome.asFailure()
+            }
+            if (outcome !is ToolOutcome.Refused || !outcome.message.startsWith(NOT_THERE_YET)) return result
+            // A list longer than the screen (a big ad above the first video): after a few looks, scroll down.
+            if (first && attempt >= SCROLL_AFTER) run.callTool("ui.global_action", mapOf("action" to "scroll_forward"))
+        }
+        return result
+    }
+
+    private fun tapped(label: String, outcome: ToolOutcome.Done): JsonObject = buildJsonObject {
+        put("performed", JsonArray(listOf(JsonPrimitive("ui.click"))))
+        put("summary", "Tapped '$label'")
+        outcome.approval?.let { put("approval", it) }
+    }
 
     private suspend fun act(goal: String, run: SpecialistRun): AgentOutcome {
         val screen = when (val read = run.callTool("screen.read", emptyMap())) {

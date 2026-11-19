@@ -6,6 +6,9 @@ import com.personal.edgeagent.core.common.failure
 import com.personal.edgeagent.domain.BatteryStatus
 import com.personal.edgeagent.domain.tools.AccessibilityGateway
 import com.personal.edgeagent.domain.tools.ActivityLauncher
+import com.personal.edgeagent.domain.tools.ContactLookup
+import com.personal.edgeagent.domain.tools.ContactNumber
+import com.personal.edgeagent.domain.tools.BrightnessControl
 import com.personal.edgeagent.domain.tools.CapturedNotification
 import com.personal.edgeagent.domain.tools.DeviceStatus
 import com.personal.edgeagent.domain.tools.DeviceStatusSource
@@ -146,6 +149,11 @@ class FakeTorchControl(var result: AppResult<Unit> = AppResult.Success(Unit)) : 
     override fun set(enabled: Boolean): AppResult<Unit> = result.also { calls += enabled }
 }
 
+class FakeBrightnessControl(var result: AppResult<Unit> = AppResult.Success(Unit)) : BrightnessControl {
+    val calls = mutableListOf<Int>()
+    override fun set(percent: Int): AppResult<Unit> = result.also { calls += percent }
+}
+
 class FakeDeviceStatusSource(
     var status: DeviceStatus = DeviceStatus(
         battery = BatteryStatus(percent = DEFAULT_BATTERY_PERCENT, charging = true, health = "GOOD"),
@@ -168,8 +176,16 @@ class FakeAccessibilityAutomation : com.personal.edgeagent.domain.tools.Accessib
     var unitResult: AppResult<Unit> = AppResult.Success(Unit)
 
     override suspend fun readScreen(): AppResult<String> = textResult.also { calls += "readScreen" }
-    override suspend fun click(query: String, approved: Boolean): AppResult<Unit> =
-        unitResult.also { calls += "click:$query:$approved" }
+    override suspend fun click(
+        query: String,
+        approved: Boolean,
+        first: Boolean,
+        avoid: String?,
+        wholeWord: Boolean,
+    ): AppResult<Unit> =
+        unitResult.also {
+            calls += "click:$query:$approved" + (if (first) ":first" else "") + (avoid?.let { ":avoid=$it" } ?: "")
+        }
     override suspend fun typeText(query: String, text: String): AppResult<Unit> =
         unitResult.also { calls += "type:$query:$text" }
     override suspend fun globalAction(name: String): AppResult<Unit> = unitResult.also { calls += "global:$name" }
@@ -183,12 +199,15 @@ class FakeAppActions : com.personal.edgeagent.domain.tools.AppActions {
         calls += "open:$packageNameOrName"
         return unitResult.let { if (it is AppResult.Failure) it else AppResult.Success("com.pkg") }
     }
-    override suspend fun draftMessage(phoneNumber: String, message: String): AppResult<Unit> =
-        unitResult.also { calls += "sms:$phoneNumber:$message" }
+    override suspend fun draftMessage(recipient: String, message: String): AppResult<Unit> =
+        unitResult.also { calls += "sms:$recipient:$message" }
     override suspend fun createAlarm(hour: Int, minute: Int, label: String): AppResult<Unit> =
         unitResult.also { calls += "alarm:$hour:$minute:$label" }
+    override suspend fun openCamera(): AppResult<Unit> = unitResult.also { calls += "camera" }
     override suspend fun search(query: String, approved: Boolean): AppResult<Unit> =
         unitResult.also { calls += "search:$query:$approved" }
+    override suspend fun searchYoutube(query: String, approved: Boolean): AppResult<Unit> =
+        unitResult.also { calls += "youtube:$query:$approved" }
 }
 
 class FakeNotificationTools : com.personal.edgeagent.domain.tools.NotificationTools {
@@ -212,6 +231,15 @@ class FakeSystemControl : com.personal.edgeagent.domain.tools.SystemControl {
     override suspend fun changeVolume(streamType: String, levelPercent: Int): AppResult<Unit> =
         unitResult.also { calls += "volume:$streamType:$levelPercent" }
     override suspend fun setTorch(enable: Boolean): AppResult<Unit> = unitResult.also { calls += "torch:$enable" }
+    override suspend fun setBrightness(levelPercent: Int): AppResult<Unit> =
+        unitResult.also { calls += "brightness:$levelPercent" }
     override suspend fun openSettings(panelType: String): AppResult<Unit> =
         unitResult.also { calls += "panel:$panelType" }
+}
+
+class FakeContactLookup(
+    var result: AppResult<List<ContactNumber>> = AppResult.Success(emptyList()),
+) : ContactLookup {
+    val asked = mutableListOf<String>()
+    override fun find(name: String): AppResult<List<ContactNumber>> = result.also { asked += name }
 }

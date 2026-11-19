@@ -34,10 +34,16 @@ class AccessibilityAutomationTools(
         targets.snapshot(gateway).map(UiTreeSerializer::serialize)
     }
 
-    override suspend fun click(query: String, approved: Boolean): AppResult<Unit> = targets.withGateway { gateway ->
-        targets.find(gateway, query) { it.clickable && it.enabled }.andThen { node ->
-            guardSensitivity(node, approved).andThen { gateway.click(node) }
-        }
+    override suspend fun click(
+        query: String,
+        approved: Boolean,
+        first: Boolean,
+        avoid: String?,
+        wholeWord: Boolean,
+    ): AppResult<Unit> = targets.withGateway { gateway ->
+        val wanted = if (wholeWord) asWholeWord(query) else null
+        targets.find(gateway, query, first) { it.clickable && it.enabled && !it.mentions(avoid) && it.reads(wanted) }
+            .andThen { node -> guardSensitivity(node, approved).andThen { gateway.click(node) } }
     }
 
     override suspend fun typeText(query: String, text: String): AppResult<Unit> = targets.withGateway { gateway ->
@@ -59,6 +65,13 @@ class AccessibilityAutomationTools(
 
     suspend fun performGlobalAction(action: String): Boolean = globalAction(action).isSuccess
 }
+
+private fun UiNode.mentions(text: String?): Boolean = !text.isNullOrBlank() && label.contains(text, ignoreCase = true)
+
+private fun asWholeWord(text: String) = Regex("\\b" + Regex.escape(text.trim()) + "\\b", RegexOption.IGNORE_CASE)
+
+private fun UiNode.reads(word: Regex?): Boolean =
+    word == null || listOfNotNull(text, contentDescription).any { word.containsMatchIn(it) }
 
 private fun errorJson(error: AppError): String = buildJsonObject { put("error", error.message) }.toString()
 
