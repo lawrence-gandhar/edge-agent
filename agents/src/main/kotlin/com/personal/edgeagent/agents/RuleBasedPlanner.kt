@@ -99,6 +99,7 @@ private val templates: List<PlanTemplate> = listOf(
         listOf(b.node("alarm", AgentDescriptors.apps, params("action" to "alarm", "hour" to hour, "minute" to minute)))
     },
     PlanTemplate { request, _, b -> youtubeNodes(request, b) },
+    PlanTemplate { request, _, b -> phoneNodes(request, b) },
     PlanTemplate { request, _, b -> messageNodes(request, b) },
     PlanTemplate { request, _, b ->
         val name = OPEN_APP.find(request)?.groupValues?.get(1) ?: return@PlanTemplate emptyList()

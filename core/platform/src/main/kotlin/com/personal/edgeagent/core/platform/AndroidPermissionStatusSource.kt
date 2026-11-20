@@ -23,16 +23,14 @@ class AndroidPermissionStatusSource(private val context: Context) : PermissionSt
         AppPermission.ACCESSIBILITY -> accessibilityEnabled()
         AppPermission.NOTIFICATION_ACCESS -> notificationListenerEnabled()
         AppPermission.RECORD_AUDIO -> microphoneAllowed()
-        AppPermission.READ_CONTACTS -> contactsAllowed()
+        AppPermission.READ_CONTACTS -> granted(Manifest.permission.READ_CONTACTS)
+        AppPermission.CALL_PHONE -> granted(Manifest.permission.CALL_PHONE)
     }
 
-    private fun contactsAllowed(): Boolean =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
-            PackageManager.PERMISSION_GRANTED
+    private fun granted(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
-    private fun microphoneAllowed(): Boolean =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-            PackageManager.PERMISSION_GRANTED
+    private fun microphoneAllowed(): Boolean = granted(Manifest.permission.RECORD_AUDIO)
 
     /**
      * Read straight from the setting, like accessibility. `NotificationManagerCompat.getEnabledListenerPackages` keeps

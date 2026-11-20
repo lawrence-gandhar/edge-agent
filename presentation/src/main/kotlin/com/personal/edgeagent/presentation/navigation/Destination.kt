@@ -24,6 +24,7 @@ enum class Destination(
     Settings("settings", "Settings", "Network policy and execution limits"),
     StateLab("state-lab", "State Lab", "Developer: simulated agents sharing persisted state", inSpec = false),
     EngineDemo("engine-demo", "Engine Demo", "Developer: scenarios A to E with scripted agents", inSpec = false),
+    CallAssistant("call-assistant", "Call assistant", "Phone app, call scripts and call transcripts", inSpec = false),
     VoiceModels("voice-models", "Voice Models", "Import, verify and delete on-device speech models", inSpec = false),
     ;
 

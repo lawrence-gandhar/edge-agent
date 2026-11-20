@@ -50,13 +50,19 @@ object AgentDescriptors {
         id = AgentIds.APPS,
         displayName = "App Integration",
         purpose = "Opens an app, opens the camera to take a picture, drafts an SMS, sets an alarm, starts a web " +
-            "search in the browser, opens YouTube on a song search. Params: " +
-            "action=open|camera|sms|alarm|web|youtube; open: name; camera: none; " +
+            "search in the browser, opens YouTube on a song search, places and answers phone calls. Params: " +
+            "action=open|camera|sms|alarm|web|youtube|call|answer|hangup|script; open: name; camera: none; " +
             "sms: phoneNumber (a number or a contact name), " +
             "message (write the message text yourself from the request); " +
-            "alarm: hour, minute, label; web: query; youtube: query.",
+            "alarm: hour, minute, label; web: query; youtube: query; " +
+            "call: number (a number or a contact name), optional script (a saved script name such as Busy or " +
+            "Call you later) or say (words to say once connected); answer: optional script or say; hangup: none; " +
+            "script: script or say (read aloud on the call in progress).",
         requiredCapabilities = emptySet(),
-        allowedTools = setOf("app.open", "camera.open", "sms.draft", "alarm.set", "web.search", "youtube.search"),
+        allowedTools = setOf(
+            "app.open", "camera.open", "sms.draft", "alarm.set", "web.search", "youtube.search",
+            "phone.call", "phone.answer", "phone.end", "phone.script.read",
+        ),
         usesInference = false,
         defaultPrompt = "Deterministic agent: arguments come from the plan, no prompt is used.",
     )

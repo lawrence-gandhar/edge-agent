@@ -9,7 +9,8 @@ import androidx.room.RoomDatabase
  * Version 2 (Phase 3) added approvals, audit and the tool journal; version 3 (Phase 4) adds shared state, tasks,
  * artifacts and the event log; version 4 (Phase 6) adds the imported-models table; version 5 (Phase 7) adds
  * agent settings; version 6 (Phase 8) adds workflows, workflow runs, memory items, conversation turns and the
- * owning process of a task; version 7 (Phase 12) adds the imported voice-model bundles.
+ * owning process of a task; version 7 (Phase 12) adds the imported voice-model bundles; version 8 (Phase 21) adds
+ * call scripts and call transcripts.
  * Earlier data is kept as is.
  */
 @Database(
@@ -29,6 +30,8 @@ import androidx.room.RoomDatabase
         MemoryItemEntity::class,
         ConversationTurnEntity::class,
         VoiceAssetEntity::class,
+        CallScriptEntity::class,
+        CallTranscriptEntity::class,
     ],
     version = EdgeAgentDatabase.VERSION,
     exportSchema = true,
@@ -39,6 +42,7 @@ import androidx.room.RoomDatabase
         AutoMigration(from = 4, to = 5),
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8),
     ],
 )
 // One abstract accessor per DAO is how Room exposes them, so the count grows with the tables.
@@ -59,9 +63,11 @@ abstract class EdgeAgentDatabase : RoomDatabase() {
     abstract fun memoryItemDao(): MemoryItemDao
     abstract fun conversationDao(): ConversationDao
     abstract fun voiceAssetDao(): VoiceAssetDao
+    abstract fun callScriptDao(): CallScriptDao
+    abstract fun callTranscriptDao(): CallTranscriptDao
 
     companion object {
-        const val VERSION = 7
+        const val VERSION = 8
         const val NAME = "edge_agent.db"
     }
 }

@@ -105,6 +105,9 @@ class AndroidAudioSink(context: Context, private val dispatchers: DispatcherProv
 
     /** Other audio may duck while the voice talks. Refused focus (a call is active) means stay silent. */
     private fun requestFocus(): Boolean {
+        // During a phone call Telecom owns focus and refuses everyone else; the assistant is meant to speak into the
+        // call (speakerphone bridge, ADR-056), so it plays without asking.
+        if (audio.mode == AudioManager.MODE_IN_CALL) return true
         val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(attributes())
             .setOnAudioFocusChangeListener { change -> if (isLoss(change)) interrupt() }

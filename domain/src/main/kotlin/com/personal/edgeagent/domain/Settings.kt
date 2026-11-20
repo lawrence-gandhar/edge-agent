@@ -36,6 +36,8 @@ data class AppSettings(
     val remote: RemoteInferenceSettings = RemoteInferenceSettings(),
     /** Where new versions come from and whether to look every day (ADR-051). */
     val update: UpdateSettings = UpdateSettings(),
+    /** Off by default: keep the words of calls the assistant handles, as text only (ADR-056). */
+    val callTranscripts: Boolean = false,
     /** Kinds of action the person said "always allow" to in the Approval Centre (ADR-055). */
     val standingApprovals: Set<String> = emptySet(),
 ) {

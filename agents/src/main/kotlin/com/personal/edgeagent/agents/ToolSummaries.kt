@@ -21,9 +21,17 @@ object ToolSummaries {
         "app.open" -> "Opened ${arguments.text("name", "the app")}"
         "alarm.set" -> "Alarm set for ${arguments.text("hour", "?")}:${clockMinutes(arguments)}"
         "sms.draft" -> "Prepared a text message draft for ${arguments.text("phoneNumber", "the contact")}"
+        else -> searchOrPhoneLine(tool, arguments) ?: "Ran $tool"
+    }
+
+    private fun searchOrPhoneLine(tool: String, arguments: JsonObject): String? = when (tool) {
         "web.search" -> "Started a search for \"${arguments.text("query", "")}\""
         "youtube.search" -> "Opened YouTube Music on \"${arguments.text("query", "")}\""
-        else -> "Ran $tool"
+        "phone.call" -> "Calling ${arguments.text("number", "the contact")}"
+        "phone.answer" -> "Answered the call"
+        "phone.end" -> "Call ended"
+        "phone.script.read" -> "Reading the script on the call"
+        else -> null
     }
 
     private fun clockMinutes(arguments: JsonObject): String = arguments.text("minute", "0").padStart(CLOCK_DIGITS, '0')

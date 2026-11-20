@@ -9,6 +9,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.personal.edgeagent.presentation.agents.AgentsRoute
 import com.personal.edgeagent.presentation.approvals.ApprovalsRoute
+import com.personal.edgeagent.presentation.callassistant.CallAssistantRoute
 import com.personal.edgeagent.presentation.dashboard.DashboardRoute
 import com.personal.edgeagent.presentation.enginedemo.EngineDemoRoute
 import com.personal.edgeagent.presentation.logs.LogsRoute
@@ -43,6 +44,7 @@ fun AppNavHost(
         composable(Destination.Monitor.route) { MonitorRoute(onBack = goBack) }
         composable(Destination.Models.route) { ModelsRoute(onBack = goBack) }
         composable(Destination.VoiceModels.route) { VoiceModelsRoute(onBack = goBack) }
+        composable(Destination.CallAssistant.route) { CallAssistantRoute(onBack = goBack) }
         composable(Destination.Agents.route) { AgentsRoute(onBack = goBack) }
         composable(Destination.Memory.route) { MemoryRoute(onBack = goBack) }
         composable(Destination.Workflows.route) { WorkflowsRoute(onBack = goBack) }

@@ -71,6 +71,7 @@ dependencies {
     implementation(project(":tools:registry"))
     implementation(project(":tools:accessibility"))
     implementation(project(":tools:appactions"))
+    implementation(project(":tools:telecom"))
     implementation(project(":tools:notifications"))
     implementation(project(":tools:systemcontrol"))
 

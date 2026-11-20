@@ -78,6 +78,30 @@
             </intent-filter>
         </activity>
 
+        <!-- Phase 21 (ADR-056): the phone app screen. These filters are what Android needs to offer this app as a phone
+             app: dial pad for ACTION_DIAL (with and without tel:), and the screen the incoming-call notification opens. -->
+        <activity
+            android:name=".DialerActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tel" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="com.personal.edgeagent.action.SHOW_CALL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".voice.VoiceTileService"
             android:exported="true"

@@ -4,6 +4,24 @@ Each phase appends a section using the template at the bottom. Results are copie
 
 ---
 
+## Phase 21: Default phone app and call-answering assistant (2026-11-20)
+
+### Emulator re-run (API 35, 2026-11-20)
+- Outgoing from the pad (`tel:` only fills the pad, Call dials): ACTIVE; Mute, Hold, Resume and Hang up confirmed in `dumpsys telecom`.
+- Incoming call: panel shows Answer, Decline and one button per script. Found and fixed: the default scripts were seeded only when the Call assistant screen opened, so the dialer had none on a fresh install (the store now seeds on first read). Found and fixed: the speaker asked for audio focus, Telecom refuses it during a call, so the script was skipped silently and the call hung up (now plays without focus in call mode; 137,199 frames at 22.05 kHz written, call ended afterwards). Fixed: number text under the status bar.
+- detekt, presentation unit tests and `:core:database` instrumented tests pass after the changes. Not provable on an emulator: that the far end hears the speech.
+
+| Check | Result |
+|---|---|
+| `detekt`, `lintDebug`, `koverVerify`, manifest check | clean (no SEND_SMS / QUERY_ALL_PACKAGES) |
+| Unit tests (`gradlew test`, result files counted) | 969 pass, 0 fail. New: tools 11, planner 8, assistant session 10, transcript codec 3, dialer view model 8, Konsist telecom rules 5 |
+| Instrumented `:core:database`, API 35 | 61/61 (adds the 7 to 8 migration and 4 call-store tests: sealed words, round trip, key lost) |
+| Planted violation: `android.telecom` imported from `:presentation` | the telecom Konsist test failed; plant removed (which of the five rules failed was not read) |
+| Emulator API 35: made this app the phone app (`cmd role add-role-holder`), `adb emu gsm call 5551234` | Telecom bound `AgentInCallService`; incoming heads-up with Decline and Answer shown; tapping Answer: call ACTIVE, notification removed; `gsm cancel` ended it |
+| Builds | debug 242.7 MB, signed release 219 MB |
+
+**Not done:** the Step 0 spike (does the microphone hear the far end on speaker, does the caller hear the speech); assistant answering and transcripts on a real call; outgoing call from the pad; hold, mute, speaker, lock-screen ring; API 26 and 37 runs; `acceptance-phase21.ps1`; physical phone. Detekt and lint findings during the work were fixed, not suppressed (two scoped suppressions with reasons: notification permission checked before `notify`, the service reference in `CallRegistry`).
+
 ## Phase 20: Play a song on YouTube, write and send a message (2026-11-19)
 
 | Check | Result |

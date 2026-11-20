@@ -15,7 +15,7 @@ class DestinationTest {
     fun coversEverySpecScreenAndMarksDeveloperScreensSeparately() {
         assertEquals(12, Destination.entries.count { it.inSpec })
         assertEquals(
-            setOf(Destination.StateLab, Destination.EngineDemo, Destination.VoiceModels),
+            setOf(Destination.StateLab, Destination.EngineDemo, Destination.VoiceModels, Destination.CallAssistant),
             Destination.entries.filterNot { it.inSpec }.toSet(),
         )
     }

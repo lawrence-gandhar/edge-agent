@@ -43,4 +43,5 @@ include(
     ":tools:appactions",
     ":tools:notifications",
     ":tools:systemcontrol",
+    ":tools:telecom",
 )

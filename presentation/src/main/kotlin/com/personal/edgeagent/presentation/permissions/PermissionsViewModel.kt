@@ -64,6 +64,7 @@ private fun AppPermission.title(): String = when (this) {
     AppPermission.NOTIFICATION_ACCESS -> "Notification access"
     AppPermission.RECORD_AUDIO -> "Microphone"
     AppPermission.READ_CONTACTS -> "Contacts"
+    AppPermission.CALL_PHONE -> "Phone calls"
 }
 
 private fun AppPermission.description(): String = when (this) {
@@ -73,4 +74,6 @@ private fun AppPermission.description(): String = when (this) {
     AppPermission.RECORD_AUDIO -> "Lets you speak a request. It becomes text on this phone and is never saved or sent."
     AppPermission.READ_CONTACTS ->
         "Lets the message agent find a contact's number by name. Only the matching name and number are read."
+    AppPermission.CALL_PHONE ->
+        "Lets this phone app place a call you start or approve. Calls never start by themselves."
 }

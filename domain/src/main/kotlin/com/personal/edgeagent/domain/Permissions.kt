@@ -10,6 +10,7 @@ enum class AppPermission(val settingsTarget: SettingsTarget, val isRuntimePermis
     NOTIFICATION_ACCESS(SettingsTarget.NOTIFICATION_ACCESS, isRuntimePermission = false),
     RECORD_AUDIO(SettingsTarget.APP_DETAILS, isRuntimePermission = true),
     READ_CONTACTS(SettingsTarget.APP_DETAILS, isRuntimePermission = true),
+    CALL_PHONE(SettingsTarget.APP_DETAILS, isRuntimePermission = true),
 }
 
 enum class PermissionStatus { GRANTED, DENIED }

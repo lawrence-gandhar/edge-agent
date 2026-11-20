@@ -76,7 +76,7 @@ private fun validate(vararg errors: AppError?): AppResult.Failure? =
     errors.firstNotNullOfOrNull { it }?.let { failure(it) }
 
 /** A phone number is used as it is; anything else is a contact name, looked up in the contacts list. */
-private fun numberFor(contacts: ContactLookup, recipient: String): AppResult<String> =
+internal fun numberFor(contacts: ContactLookup, recipient: String): AppResult<String> =
     if (ActionInputValidator.phoneNumber(recipient) == null) {
         AppResult.Success(recipient.trim())
     } else {

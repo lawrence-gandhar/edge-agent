@@ -64,6 +64,10 @@ class AppIntegrationAgent(kit: SpecialistKit) : DirectToolAgent(
         "camera" to "camera.open",
         "web" to "web.search",
         "youtube" to "youtube.search",
+        "call" to "phone.call",
+        "answer" to "phone.answer",
+        "hangup" to "phone.end",
+        "script" to "phone.script.read",
     ),
     defaultAction = "open",
 )

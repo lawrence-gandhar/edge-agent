@@ -88,5 +88,6 @@ private fun PermissionCard(row: PermissionRowUi, onGrant: () -> Unit, onOpenSett
 private fun AppPermission.manifestName(): String = when (this) {
     AppPermission.RECORD_AUDIO -> Manifest.permission.RECORD_AUDIO
     AppPermission.READ_CONTACTS -> Manifest.permission.READ_CONTACTS
+    AppPermission.CALL_PHONE -> Manifest.permission.CALL_PHONE
     else -> Manifest.permission.POST_NOTIFICATIONS
 }

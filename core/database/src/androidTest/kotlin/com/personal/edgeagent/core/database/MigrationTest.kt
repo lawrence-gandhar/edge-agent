@@ -157,6 +157,23 @@ class MigrationTest {
         assertEmptyTable(upgraded, "voice_assets")
     }
 
+    @Test
+    fun upgradingFromVersion7KeepsVoiceAssetsAndAddsEmptyCallTables() {
+        helper.createDatabase(DB_NAME, 7).apply {
+            execSQL(
+                "INSERT INTO voice_assets (id, displayName, kind, language, version, licence, path, sizeBytes, sha256) " +
+                    "VALUES ('v','Voice','TTS','en','1','x','/p',1,'h')",
+            )
+            close()
+        }
+        val upgraded = helper.runMigrationsAndValidate(DB_NAME, 8, true)
+        upgraded.query("SELECT COUNT(*) FROM voice_assets").use {
+            it.moveToFirst()
+            assertEquals(1, it.getInt(0))
+        }
+        CALL_TABLES.forEach { assertEmptyTable(upgraded, it) }
+    }
+
     private fun assertEmptyTable(db: androidx.sqlite.db.SupportSQLiteDatabase, table: String) {
         db.query("SELECT COUNT(*) FROM $table").use {
             it.moveToFirst()
@@ -168,6 +185,7 @@ class MigrationTest {
         const val DB_NAME = "migration-test.db"
         val V3_TABLES = listOf("shared_state", "tasks", "artifacts", "event_log")
         val V6_TABLES = listOf("workflows", "workflow_runs", "memory_items", "conversation_turns")
-        val STATE_TABLES = V3_TABLES + "models" + "agent_configs" + V6_TABLES + "voice_assets"
+        val CALL_TABLES = listOf("call_scripts", "call_transcripts")
+        val STATE_TABLES = V3_TABLES + "models" + "agent_configs" + V6_TABLES + "voice_assets" + CALL_TABLES
     }
 }

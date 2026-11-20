@@ -32,6 +32,7 @@ private val CONVERSATION_DAYS = intPreferencesKey("conversation_retention_days")
 private val LONG_TERM_DAYS = intPreferencesKey("long_term_retention_days")
 private val RECOVER_ON_BOOT = booleanPreferencesKey("recover_on_boot")
 private val SPEAK_REPLIES = booleanPreferencesKey("voice_speak_replies")
+private val CALL_TRANSCRIPTS = booleanPreferencesKey("call_transcripts")
 private val RUN_SPOKEN = booleanPreferencesKey("voice_run_spoken_requests")
 private val SPEECH_SPEED = intPreferencesKey("voice_speech_speed_percent")
 private val WAKE_ENABLED = booleanPreferencesKey("voice_wake_enabled")
@@ -116,6 +117,7 @@ private fun Preferences.generalSettings(): AppSettings {
         conversationRetentionDays = this[CONVERSATION_DAYS] ?: defaults.conversationRetentionDays,
         longTermRetentionDays = this[LONG_TERM_DAYS] ?: defaults.longTermRetentionDays,
         recoverOnBoot = this[RECOVER_ON_BOOT] ?: defaults.recoverOnBoot,
+        callTranscripts = this[CALL_TRANSCRIPTS] ?: defaults.callTranscripts,
         standingApprovals = this[STANDING_APPROVALS] ?: defaults.standingApprovals,
     )
 }
@@ -142,6 +144,7 @@ private fun androidx.datastore.preferences.core.MutablePreferences.write(setting
     this[CONVERSATION_DAYS] = settings.conversationRetentionDays
     this[LONG_TERM_DAYS] = settings.longTermRetentionDays
     this[RECOVER_ON_BOOT] = settings.recoverOnBoot
+    this[CALL_TRANSCRIPTS] = settings.callTranscripts
     this[STANDING_APPROVALS] = settings.standingApprovals
     this[SPEAK_REPLIES] = settings.speakReplies
     this[RUN_SPOKEN] = settings.runSpokenRequests

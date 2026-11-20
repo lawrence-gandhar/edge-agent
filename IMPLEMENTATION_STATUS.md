@@ -26,6 +26,7 @@ Only the project owner may set `APPROVED`.
 | 18 | Versioned releases and over-the-air update (notification, one tap, settings kept) | [PHASE_18](docs/phases/PHASE_18_OTA_UPDATE.md) | **APPROVED** (by owner, 2026-11-18, reply "yes approve the previous phases and start the new one") | 2026-11-18 |
 | 19 | Run does the setting for you: camera and brightness (volume fixed) | [PHASE_19](docs/phases/PHASE_19_DEVICE_ACTIONS.md) | **APPROVED** (by owner, 2026-11-18, reply "approved") | 2026-11-18 |
 | 20 | Play a song on YouTube, write and send a message (typed or spoken) | [PHASE_20](docs/phases/PHASE_20_MEDIA_AND_MESSAGES.md) | **AUTOMATED_TESTS_PASSED** (920 unit tests; phone typed runs pass; emulator runs and voice not done, see TEST_RESULTS) | 2026-11-19 |
+| 21 | Default phone app and call-answering assistant (dial pad, in-call UI, call/answer by script, transcripts) | [PHASE_21](docs/phases/PHASE_21_DIALER_ASSISTANT.md) | **AUTOMATED_TESTS_PASSED** (969 unit tests, API 35 phone-app flow incl. Answer; spike, on-call assistant and phone not done, see TEST_RESULTS) | 2026-11-20 |
 
 ## Phase 19 - detail (added by the owner 2026-11-18)
 
