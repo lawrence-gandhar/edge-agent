@@ -30,8 +30,18 @@ class AndroidDialerRole(private val context: Context, private val launcher: Inte
             telecom?.defaultDialerPackage == context.packageName
         }
 
-    override fun request(): AppResult<Unit> =
-        if (isAvailable()) launcher.launch(requestIntent()) else failure(AppError.Unavailable(UNAVAILABLE))
+    /**
+     * The role dialog must be started for a result, or the system cannot tell who is asking and closes it at once.
+     * The dial pad screen sets this while it is on screen; without it the request falls back to a plain start.
+     */
+    @Volatile
+    var starter: ((Intent) -> Unit)? = null
+
+    override fun request(): AppResult<Unit> = when {
+        !isAvailable() -> failure(AppError.Unavailable(UNAVAILABLE))
+        starter == null -> launcher.launch(requestIntent())
+        else -> AppResult.Success(starter?.invoke(requestIntent()) ?: Unit)
+    }
 
     private fun requestIntent(): Intent =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

@@ -333,3 +333,10 @@ Format: Context → Decision → Consequences. Status: `Accepted` (built and ver
 **Decision:** (a) The dialer is a UI shell over Telecom (`InCallService`, `RoleManager.ROLE_DIALER`, `TelecomManager.placeCall`); only `:tools:telecom` imports `android.telecom`. (b) The assistant uses the speakerphone: speaker on, the script is played aloud, the microphone hears the other person, the offline speech model transcribes; it never listens while speaking. (c) Call transcripts are text only, never audio, encrypted with the existing `FieldCipher`, off by default, with delete and JSONL export; this supersedes ADR-045 for calls only, and a spoken notice plays first when they are on. (d) The agent answers only on a typed, spoken or tapped request, never by rule. `phone.call` is HIGH risk and needs an approval each time (ADR-044, ADR-055); voice and the model never approve.
 **Alternatives rejected:** Auto-answer rules (owner chose "only when told"); call-audio capture or injection (not available to apps); storing audio.
 **Consequences:** Quality depends on the phone's speaker, microphone and room (a spike decides what ships). The other person hears the room. Recording-consent law is the owner's responsibility.
+
+## ADR-057 Phase 21A: two-way SIM call audio is not available to an ordinary app
+**Status:** Proposed (Phase 21A, owner brief 2026-11-20; final once the in-call probe and the Bluetooth test are recorded)
+**Context:** The owner wants a local AI that hears and speaks on a real SIM call. The speakerphone bridge failed (L158). The phone is a locked, unrooted user build.
+**Decision:** Do not build 21B to 21G on the phone's own call audio. Reading call audio needs `CAPTURE_AUDIO_OUTPUT` (system apps), and no API lets an app speak into the uplink. The only routes left are a second device over Bluetooth HFP, or a system-level change the owner has not approved.
+**Alternatives rejected:** Speakerphone bridge (measured: fails); VoIP instead of the SIM (needs approval); cloud audio; root or custom ROM (owner decision).
+**Consequences:** The assistant stays local speech plus transcripts until the owner picks an alternative architecture.

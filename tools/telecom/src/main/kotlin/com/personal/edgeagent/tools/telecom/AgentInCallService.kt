@@ -1,8 +1,10 @@
 package com.personal.edgeagent.tools.telecom
 
+import android.content.Intent
 import android.telecom.Call
 import android.telecom.CallAudioState
 import android.telecom.InCallService
+import com.personal.edgeagent.domain.telecom.ACTION_SHOW_CALL
 import com.personal.edgeagent.domain.telecom.CallState
 
 /** The phone app's in-call service (ADR-056): reports every call to [CallRegistry] and rings for incoming ones. */
@@ -27,7 +29,16 @@ class AgentInCallService : InCallService() {
         call.registerCallback(callback)
         CallRegistry.add(call)
         onChanged()
+        if (!isRinging(call)) showCallScreen()
     }
+
+    @Suppress("DEPRECATION") // Call.getState() is replaced by Details.getState() only from API 31; minSdk is 26.
+    private fun isRinging(call: Call) = call.state == Call.STATE_RINGING
+
+    /** An outgoing call has no ringing notification, so the call screen is opened directly. */
+    private fun showCallScreen() = startActivity(
+        Intent(ACTION_SHOW_CALL).setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+    )
 
     override fun onCallRemoved(call: Call) {
         call.unregisterCallback(callback)

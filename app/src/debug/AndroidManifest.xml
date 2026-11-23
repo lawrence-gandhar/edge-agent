@@ -20,5 +20,12 @@
                 <action android:name="com.personal.edgeagent.debug.SPEAK" />
             </intent-filter>
         </receiver>
+        <receiver
+            android:name=".debug.CallAudioProbeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.personal.edgeagent.debug.CALL_AUDIO_PROBE" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

@@ -6,6 +6,10 @@ Each phase appends a section using the template at the bottom. Results are copie
 
 ## Phase 21: Default phone app and call-answering assistant (2026-11-20)
 
+### Owner phone (RMX3762, Android 14, 2026-11-20)
+- Role request fixed (it must be started for a result); two-SIM calls fixed (default SIM); outgoing call opens the call screen; call to a real contact connected, assistant ran and hung up.
+- **Spike failed:** with "call X and say I am busy" the phone spoke the script aloud but the person called heard nothing (assistant stream and media stream both tried). Listening to the far end was not reached for the same reason.
+
 ### Emulator re-run (API 35, 2026-11-20)
 - Outgoing from the pad (`tel:` only fills the pad, Call dials): ACTIVE; Mute, Hold, Resume and Hang up confirmed in `dumpsys telecom`.
 - Incoming call: panel shows Answer, Decline and one button per script. Found and fixed: the default scripts were seeded only when the Call assistant screen opened, so the dialer had none on a fresh install (the store now seeds on first read). Found and fixed: the speaker asked for audio focus, Telecom refuses it during a call, so the script was skipped silently and the call hung up (now plays without focus in call mode; 137,199 frames at 22.05 kHz written, call ended afterwards). Fixed: number text under the status bar.
@@ -839,3 +843,8 @@ Hilt, Room, DataStore, navigation and the capability probes were added, so a mod
 - Emulator acceptance (`scripts/acceptance-phase18.ps1`, Agent_API35): A1-A4 a release signed with another key is announced and then refused with the reason, nothing installed; B1-B3 the newer release is announced and installed over the old one (1.0.2 to 1.0.3, no uninstall); C1-C3 the saved address, the agreement and the new installed version are there after the update. All 10 checks passed.
 - Not run: see L148.
 
+
+## Phase 21A - call audio feasibility (2026-11-20)
+- Phone RMX3762, Android 14: `ro.build.type=user`, release-keys, verified boot green, bootloader locked, no su.
+- Debug probe (`CALL_AUDIO_PROBE`), no call active: VOICE_DOWNLINK, VOICE_UPLINK, VOICE_CALL NOT_INITIALIZED on the emulator (API 35) and the phone; MIC and VOICE_COMMUNICATION read silence in a quiet room.
+- Not yet run: the probe during a real call; Bluetooth HFP to a second device.

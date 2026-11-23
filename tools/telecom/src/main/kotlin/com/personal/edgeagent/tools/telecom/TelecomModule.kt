@@ -25,6 +25,9 @@ object TelecomModule {
 
     @Provides
     @Singleton
-    fun dialerRole(@ApplicationContext context: Context, launcher: IntentLauncher): DialerRole =
+    fun androidDialerRole(@ApplicationContext context: Context, launcher: IntentLauncher): AndroidDialerRole =
         AndroidDialerRole(context, launcher)
+
+    @Provides
+    fun dialerRole(role: AndroidDialerRole): DialerRole = role
 }
